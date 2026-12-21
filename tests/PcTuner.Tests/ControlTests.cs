@@ -915,6 +915,9 @@ public sealed class ControlTests
         await using var h = new Harness();
         using var raw = await h.RawAsync();
         using var me = WindowsIdentity.GetCurrent();
+        // An elevated run (a build server) owns what it makes as the Administrators group and carries a high
+        // label, so the strings below differ. PcTuner is made to run unelevated; that is what this checks.
+        if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) return;
 
         using var handle = Native.Open($@"\\.\pipe\{h.Pipe}", Native.ReadControl, out int error);
         Assert.True(!handle.IsInvalid, $"error {error}");
