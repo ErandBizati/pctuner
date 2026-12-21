@@ -1,0 +1,74 @@
+name: Something is wrong
+description: A wrong figure, a finding that should not have fired, a crash, something that looks broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. PcTuner was written on one PC, so reports from others are how it gets better.
+
+        **Please leave out anything private.** No screenshots of your real PC unless you have checked what is in them, no account names, no full paths, and never the files from your PcTuner data folder (`drives\*.map` and `cleanup.json` hold your folder names). If a picture helps, the built-in demo (`--demo`) shows every page with made-up data.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: The page you were on, what it said, and what you believe is true instead. If you compared with another tool, say which and what it showed.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      description: Does it also happen with the demo data? (`PcTuner.App.exe --demo`, or `dotnet run -c Release --project src/PcTuner.App -- --demo`)
+  - type: input
+    id: version
+    attributes:
+      label: PcTuner version
+      description: The release you downloaded, or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      description: "Press Win+R, type winver. For example: Windows 11 25H2, build 26200."
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: Processor
+      description: "The model only, for example: Ryzen 7 7800X3D."
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card(s) and driver version
+      description: "For example: RTX 4070, driver 566.36. Say so if it is a laptop with two."
+  - type: dropdown
+    id: account
+    attributes:
+      label: The Windows account PcTuner ran under
+      options:
+        - An administrator account, PcTuner not run as administrator (the usual case)
+        - A standard account
+        - PcTuner was run as administrator
+        - Not sure
+  - type: textarea
+    id: footer
+    attributes:
+      label: The dashboard's footer line
+      description: The line at the bottom right, for example "Collector cost 0.20% CPU · 70 MB · 12 ms per sample". It holds nothing private.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines, if there was a crash or an error
+      description: |
+        The logs are `%LOCALAPPDATA%\PcTuner\logs\collector.log` and `dashboard.log`. Paste only the lines around the problem, and **read them first**: PcTuner replaces account names where it knows them, but an error message from Windows can still hold a path. Replace anything private with `...`.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I have checked that nothing here shows my account name, my folders or my files.
+          required: true

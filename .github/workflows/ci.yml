@@ -1,0 +1,49 @@
+# One job, kept cheap. GitHub Actions minutes are free for public repositories; on a private repository
+# Windows runners are billed at a higher rate than Linux ones (twice, when this was written), so make the repository public before relying on this,
+# or run it by hand (Actions tab, "Run workflow") until then.
+name: Build and test
+
+on:
+  # A push to main that only touches the pages below is not built. The research notes are not in the list:
+  # two tests check that the files the code cites exist.
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md', 'LICENSE', '.github/ISSUE_TEMPLATE/**']
+  # Every pull request is built, so "require this check before merging" never waits on a run that was skipped.
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\.nuget\packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test
+        run: dotnet test -c Release --no-build --logger "console;verbosity=minimal"

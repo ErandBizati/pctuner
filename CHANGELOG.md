@@ -1,0 +1,89 @@
+# Changelog
+
+What changed, in plain words, newest first. No release has been published yet, so everything so far is
+under "Unreleased". Dates are when the work was done.
+
+## Unreleased
+
+### 21 December 2026: sound and device watch, guided fixes
+
+- **Sound and device watch.** The collector flags signs that a sound device has dropped or stopped taking
+  audio: the default output or microphone going away while in use, a device that keeps dropping out, an
+  audio service that is not running, the audio engine restarting mid-playback, and a device that is still
+  listed but no longer plays (checked with a short silent test stream, only after sound went exactly
+  silent). USB devices that keep reconnecting are noted. A journal (`devices.json`) keeps what happened
+  for 30 days, without device names. It has not yet caught a real failure on the development PC. See
+  [docs/device-watch.md](docs/device-watch.md).
+- **Guided fixes.** Six step-by-step fixes you perform yourself; PcTuner only opens the right Windows page
+  and checks again afterwards, and remembers which step helped (`guided-fixes.json`). The fixes are data,
+  so adding one needs no code. See [docs/guided-fixes.md](docs/guided-fixes.md).
+- **Review of both.** The watch no longer depends on Windows reporting a device leaving (it asks directly
+  when the default device changes); a stall that can no longer be tested ends and says so; a sign that the
+  audio service did not answer can no longer stay up for good; moving to a remote screen is not counted;
+  a check says "cannot tell" when no readings are arriving; pages are opened by full path.
+- The log scrubber no longer rewrites its own `%USERPROFILE%` marker on an account called `User`,
+  `Profile` or `File`. The demo's drive map uses made-up game names.
+
+### 20 December 2026: getting ready to be public
+
+- The README became a short front page; the detail moved into `docs/`.
+- Licence, contribution guide, code of conduct, security policy, issue forms and a build-and-test workflow.
+- The tree was checked for private details; a helper script for one PC moved out of the repository.
+
+### 15 to 16 December 2026: spikes, storage and leftovers
+
+- **Spikes.** The collector notices when the processor, one logical processor or an NVIDIA graphics card
+  rises well above its usual level, and lists the programs whose use rose with it. Shown in History, on the
+  day chart and in the Cockpit's inspector; kept for a week.
+- **Storage page.** A map of each fixed drive, made only when asked by a separate low-priority process, drawn
+  as nested blocks by folder or by age. "Writing now" shows files changed in the last five minutes from the
+  drive's change journal, beside the programs writing most.
+- **Leftovers.** Lists what programs no longer installed left behind, with the evidence for each item. One
+  item at a time, two presses, to the Recycle Bin; a start-up entry can be put back. A file or folder picked
+  on the drive map can be moved the same way. Games from the Store or Xbox app, virtual machines and system
+  folders are refused on every drive.
+- A program's own folders are never offered, and everything is read again just before the second press.
+
+### 15 December 2026: the Cockpit, Explore, Watch and Hold
+
+- **Cockpit.** The opening view became the PC as an exploded technical drawing with every side drawn: the
+  processor and memory slots the PC really has, a model for every graphics card in the list, air and liquid
+  coolers, four themes and a program icon. It went from 13 to 72 frames a second along the way.
+- **Every figure is recorded**, a point a second for the recent past and a point a minute for a week.
+  **Explore** searches them and compares up to eight on one chart.
+- **Timed watches** measure one program for 5 minutes to 4 hours and write a report. **Alerts** turn any
+  figure crossing a value into a finding.
+- **Hold** pauses every process of a program and takes its memory out of RAM until released.
+- The dashboard can now ask the collector for things over a two-way pipe, with limits on size, rate and
+  shape, and a check of who is on the other end.
+- The window has its own title bar. Ctrl+K searches every figure, program and page.
+
+### 14 December 2026: frame timing, the record, history and the Setup view
+
+- **Frame timing** for the app in focus, from the events Windows' own graphics libraries write: frame rate,
+  1% low, percentiles and hitches.
+- **Setup audit**: Game Mode, recording, graphics scheduling, memory integrity, power plan, driver, memory
+  speed, page file, drive health and what starts with Windows, read every ten minutes.
+- **The change mechanism**: a change is previewed, logged with the value before, written, read back, and can
+  be undone. Two changes exist; neither has been applied to a real PC.
+- **The record** of what each program has been caught doing, a day of **history** with play sessions, and
+  files that are written safely (new file, flush, swap, checksum, backup).
+- More faults put into words in Health: hardware errors by component, devices that fail to start, firmware
+  limiting the processor, Defender detections.
+- First 3D views, and the History, Record and Setup pages.
+
+### 1 December 2026: Memory and Health
+
+- **Memory view**: where the commit has gone, by program, with each program's processes and what they are for.
+- **Health view**: a notebook of faults from Windows' logs, services, devices, programs that keep restarting
+  (with the cause worked out from their files), and slow leaks.
+- The collector stops by itself when the dashboard that started it is gone.
+
+### 21 to 22 November 2026: the first build
+
+- The collector and the live dashboard: processor, NVIDIA graphics card, memory, disks and processes, once a
+  second, without administrator rights.
+- Workload detection, the rule engine and the findings panel; long-term checks that watch every process over
+  minutes (constant writing, background load, memory that keeps growing, unusual numbers of handles).
+- The motion design, from published research, and the research reports behind the feature list.
+- `publish.ps1` builds the standalone program.

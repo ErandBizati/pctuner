@@ -1,0 +1,86 @@
+{
+  // Thresholds for PcTuner's analysis. Edit and restart the collector; delete a line to get its default back.
+  // Percentages are 0-100. See src/PcTuner.Core/Analysis/RuleSettings.cs for what each one controls.
+
+  // Frame timing of the app in focus (frame rate, 1% low, hitches). Set to false to switch the trace off.
+  "frameCapture": true,
+
+  "windowSamples": 10,
+  "raiseAfterSamples": 3,
+  "clearAfterSamples": 6,
+
+  "cpuSaturatedPercent": 90,
+  "threadLimitedPercent": 90,
+  "clockLowPercentOfNominal": 60,
+  "clockLowOnlyAboveCpuPercent": 70,
+
+  "gpuSaturatedPercent": 95,
+  "vramFullPercent": 92,
+  "encoderOverloadedPercent": 85,
+
+  "commitWarningPercent": 90,
+  "commitCriticalPercent": 97,
+  "diskSaturatedPercent": 90,
+
+  "refreshRateMinGainHz": 5,
+
+  "backgroundCpuPercent": 20,
+  "backgroundCpuOnlyAboveCpuPercent": 75,
+  "backgroundGpuPercent": 10,
+  "backgroundGpuWarningAboveGpuPercent": 90,
+  "neverBackground": ["dwm.exe", "System"],
+
+  "writerWindowMinutes": 20,
+  "writerMinMbPerSec": 0.5,
+  "writerNotes": {
+    "NVDisplay.Container.exe": "NVIDIA's hotfix driver 621.35 fixes excessive background writes to a driver log file (NVIDIA support answer 5940). Press reports name Game Ready drivers 621.14 and 621.24 as the affected ones; NVIDIA's page does not say. Check your driver version in the NVIDIA app.",
+    "nvcontainer.exe": "This process runs NVIDIA's overlay. Steady writing from it is usually Instant Replay, which keeps the last few minutes of the screen in a temporary file for as long as it counts the app in front as a game; on one PC that included the Xbox app. If you use Instant Replay, this is its normal cost. In the NVIDIA overlay's settings (Alt+Z by default) you can turn it off, shorten the replay, lower its quality, or move its temporary files to another drive."
+  },
+  "hogWindowMinutes": 10,
+  "hogMinPercentOfOneCore": 80,
+  "hogGpuMinPercent": 30,
+  "growthWindowMinutes": 30,
+  "growthMinMb": 512,
+  "handleGrowthMin": 5000,
+  "handleCountHigh": 50000,
+  "trendIgnore": ["System", "Registry", "Memory Compression", "Secure System"],
+
+  // Spikes: a reading rising well above its usual level of the last half minute.
+  "spikeBaselineSeconds": 30,
+  "spikeWarmupSeconds": 10,
+  "spikeCpuRisePoints": 20,
+  "spikeCpuMinPercent": 50,
+  "spikeCoreMinPercent": 90,
+  "spikeCoreBaselineBelowPercent": 50,
+  "spikeGpuRisePoints": 25,
+  "spikeGpuMinPercent": 60,
+  "spikeMaxSeconds": 60,
+  "spikeDriversRisePoints": 3,
+  "spikeBackgroundRepeats": 3,
+
+  // Sound and devices that drop out (see docs/device-watch.md). Set deviceWatch to false to switch it off.
+  "deviceWatch": true,
+  // Nothing is counted this long after the collector starts, after waking, and around the display going off or on.
+  "deviceQuietStartSeconds": 120,
+  "deviceQuietResumeSeconds": 90,
+  "deviceQuietDisplaySeconds": 30,
+  "soundInUseSeconds": 10,
+  "soundFlapCount": 3,
+  "soundFlapWindowMinutes": 10,
+  "soundHoldMinutes": 10,
+  "soundLostGiveUpMinutes": 30,
+  "soundSilentSeconds": 8,
+  "soundFrozenSeconds": 8,
+  "soundProbeEverySeconds": 120,
+  "soundNoAnswerSeconds": 6,
+  "soundServiceStoppedSeconds": 10,
+  "usbReconnectCount": 3,
+  "usbReconnectWindowMinutes": 30,
+  "usbRepeatOccasions": 3,
+  "usbRepeatDays": 7,
+
+  "primaryMinGpuPercent": 10,
+  "primaryMinVramGb": 1,
+  "neverPrimary": ["dwm.exe", "PcTuner.App.exe"],
+  "captureMinEncoderPercent": 3
+}

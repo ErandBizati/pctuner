@@ -1,0 +1,32 @@
+name: An idea
+description: Something PcTuner should notice, show or explain.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. It helps to know the rules the project keeps, because they decide what can be built: it runs **without administrator rights**, it must cost **under 1% of the processor**, it **never ends a program**, and nothing leaves the PC. An idea that fits those is far more likely to happen.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened on your PC that PcTuner did not notice or could not explain?
+      description: The real situation is worth more than the proposed feature.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How could it be measured?
+      description: If you know where Windows reports this (a counter, an event log, a setting), say so. If another tool shows it, name the tool.
+  - type: dropdown
+    id: rights
+    attributes:
+      label: Does it need administrator rights, as far as you know?
+      options:
+        - "No"
+        - "Yes"
+        - Not sure

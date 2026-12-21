@@ -1,0 +1,196 @@
+{
+  // The step-by-step fixes PcTuner can walk someone through. How to add one: docs/guided-fixes.md.
+  //
+  // Every step is something the person does. PcTuner never does it for them: "open" only opens a Windows
+  // page from the fixed list in OpenTargets.cs, and "check" only reads (the list is in GuidedChecks.cs).
+  // Steps go from the least disruptive to the most. A test reads this file and fails on an unknown finding,
+  // page or check, on a missing text, and on advice this project does not give (registry edits, ending
+  // processes, "debloating", switching protection off).
+  "fixes": [
+    {
+      "id": "no-sound",
+      "title": "Get sound back",
+      "findings": [ "sound-output-stalled", "sound-device-lost", "sound-engine-stopped" ],
+      "offer": "Sound not working?",
+      "intro": "Work down the list and stop at the first step that brings sound back. After each step PcTuner looks again: whether Windows has an output device, whether the audio service runs, and whether the device takes a short silent test stream.",
+      "check": "sound-output",
+      "steps": [
+        {
+          "id": "default-device",
+          "title": "Check which device Windows is playing to",
+          "do": "Open Sound settings and look at Output. The device you listen through should be the one selected, with its volume up and not muted. Windows switches to another device by itself when the usual one drops out for a moment; if it did, choose yours again.",
+          "open": "sound-settings",
+          "pointsTo": "Windows keeps falling back to another output, which means the usual one drops out for a moment each time. The device journal shows when."
+        },
+        {
+          "id": "app-output",
+          "title": "Check where the silent app is playing to",
+          "do": "Open the volume mixer and find the app that has gone silent. Its volume should be up and its output device should be Default or the device you listen through. Call and chat apps and some games also choose a device in their own settings; set that to the same device.",
+          "open": "volume-mixer",
+          "pointsTo": "One app keeps holding on to a device that went away. Setting that app's output to Default lets it follow Windows."
+        },
+        {
+          "id": "mixer-app",
+          "title": "If sound goes through a mixer program, restart its audio engine",
+          "do": "If you route sound through a mixer or virtual-cable program, or through the control panel of an audio interface, use that program's own \"restart audio engine\" command, or close it and open it again. Skip this step if you use none.",
+          "pointsTo": "The mixer program's engine stops, usually because the device it plays to hiccupped or changed its sample rate. Setting the same sample rate in the device's control panel, in Windows and in the mixer is the usual cure."
+        },
+        {
+          "id": "replug",
+          "title": "Unplug the sound device and plug it back in",
+          "do": "For a USB device: unplug it, wait five seconds, plug it back into the same port and wait until Windows shows it again. For a Bluetooth device, switch it off and on. For a display's speakers, switch the display off and on.",
+          "pointsTo": "The device or its USB connection stalls. Try a port on the PC itself (not a hub, a dock or the front panel), another cable, and the maker's current driver and firmware."
+        },
+        {
+          "id": "restart-app",
+          "title": "Restart the app that has no sound",
+          "do": "Close the app completely (look in the tray by the clock too) and open it again. An app that was playing when the device dropped often keeps a dead connection until it is restarted.",
+          "pointsTo": "The app does not recover by itself when the device comes back. Its own audio settings may have a device choice worth setting to Default."
+        },
+        {
+          "id": "audio-service",
+          "title": "Last resort: restart the Windows Audio service",
+          "do": "This cuts sound in every app for a few seconds and needs administrator rights, so PcTuner only describes it. Open Services, find \"Windows Audio\", right-click it and choose Restart. Restarting the PC does the same.",
+          "open": "services",
+          "needsAdministrator": true,
+          "pointsTo": "The Windows audio service itself gets stuck. Note the time: the Health view shows what else happened then, and an audio driver update is the usual fix."
+        }
+      ],
+      "ifNothingHelped": "None of the steps brought sound back. Restart the PC. If sound then works only until the next time, this history and the device journal (devices.json in PcTuner's data folder) show what happened and what was tried, which is what a driver's support page will ask for."
+    },
+    {
+      "id": "device-dropping",
+      "title": "Stop a device from dropping out",
+      "findings": [ "sound-device-flapping", "device-reconnecting" ],
+      "intro": "A device that keeps disconnecting and coming back nearly always has a physical cause. After each step PcTuner waits two minutes and tells you whether it dropped again.",
+      "check": "no-new-drop",
+      "steps": [
+        {
+          "id": "reseat",
+          "title": "Push the cable in at both ends",
+          "do": "Unplug the device's cable at both ends and plug it back in firmly. A plug that sits a little loose connects and disconnects with every nudge.",
+          "pointsTo": "A plug works loose. A cable that sits more firmly, or less weight hanging on it, should end it."
+        },
+        {
+          "id": "other-port",
+          "title": "Move it to another port, with nothing in between",
+          "do": "Plug it straight into a port on the PC itself, at the back on a desktop, and not into a hub, a dock, a monitor or the front panel.",
+          "pointsTo": "The port, hub or front-panel lead it was on before cannot keep it connected. Leave it where it is now."
+        },
+        {
+          "id": "other-cable",
+          "title": "Try another cable",
+          "do": "Use a different cable, as short as you have. If the device has its own power supply, plug that in as well.",
+          "pointsTo": "The cable was the fault."
+        },
+        {
+          "id": "selective-suspend",
+          "title": "Last: USB selective suspend",
+          "do": "Makers of mice and headsets suggest switching off USB selective suspend for this; Microsoft recommends leaving it on, so try it last and switch it back on if it changes nothing. It is in Power Options, Change plan settings, Change advanced power settings, USB settings.",
+          "open": "power-options",
+          "pointsTo": "Windows was putting the device to sleep to save power and it did not wake cleanly. A newer driver or firmware for the device may let you switch the setting back on."
+        }
+      ],
+      "ifNothingHelped": "It still drops out on another port and another cable, so the device itself is the likely cause. Trying it on another PC settles that."
+    },
+    {
+      "id": "power-saver",
+      "title": "Leave the Power saver plan",
+      "findings": [ "power-saver" ],
+      "intro": "Power saver holds the processor's speed down. PcTuner reads the active plan after each step.",
+      "check": "power-plan",
+      "steps": [
+        {
+          "id": "choose-balanced",
+          "title": "Switch to the Balanced plan",
+          "do": "Open Power Options and select Balanced. The Setup view can also make this change for you, and undo it.",
+          "open": "power-options",
+          "pointsTo": "Something keeps switching the plan back. A maker's control program or a battery setting is the usual one."
+        },
+        {
+          "id": "power-mode",
+          "title": "On a laptop: plug in, and check the power mode",
+          "do": "Open Power settings. Plug the charger in, and under Power mode choose Balanced or Best performance. Some laptops switch to Power saver by themselves on battery.",
+          "open": "power-settings",
+          "pointsTo": "The laptop moves to Power saver on battery. That is its maker's choice; plugged in, it should stay off."
+        }
+      ],
+      "ifNothingHelped": "The plan is still Power saver. A maker's control program (for fans, battery or performance modes) may be setting it; look there for a quiet or eco mode."
+    },
+    {
+      "id": "refresh-rate",
+      "title": "Run the display at its top refresh rate",
+      "findings": [ "refresh-rate-low" ],
+      "intro": "This gives back something the display can already do. PcTuner reads the display's mode after each step.",
+      "check": "refresh-rate",
+      "steps": [
+        {
+          "id": "advanced-display",
+          "title": "Choose the highest refresh rate",
+          "do": "Open Advanced display. Pick the display, then under \"Choose a refresh rate\" select the highest value, and press \"Keep changes\" when Windows asks. The screen goes black for a moment.",
+          "open": "display-advanced",
+          "pointsTo": "The rate keeps going back. A game or the graphics driver's control panel may be setting its own."
+        },
+        {
+          "id": "cable",
+          "title": "If the top rate is missing, check the cable and the port",
+          "do": "If the highest rate offered is lower than the monitor's box says, use the port and cable its manual names for the top rate (usually DisplayPort, or the HDMI port marked for it), then do step 1 again.",
+          "pointsTo": "The cable or port could not carry the top rate."
+        }
+      ],
+      "ifNothingHelped": "The display still runs below the rate it offers. If you lowered it on purpose, or Windows' Dynamic refresh rate is on, this finding can be ignored."
+    },
+    {
+      "id": "memory-full",
+      "title": "Free up memory",
+      "findings": [ "commit-nearly-full" ],
+      "intro": "At the limit Windows refuses new allocations and apps crash or fail to load. PcTuner needs about twenty seconds of readings after each step before it can tell.",
+      "check": "finding-cleared",
+      "steps": [
+        {
+          "id": "close-largest",
+          "title": "Close the largest programs you are not using",
+          "do": "The Memory view lists what holds the most. Save your work, then close what you do not need; browser windows with many tabs are the usual ones.",
+          "pointsTo": "The PC runs out of memory with everything you like to keep open. Fewer things open at once, or more memory, are the two ways out."
+        },
+        {
+          "id": "restart-grower",
+          "title": "Restart a program whose memory keeps growing",
+          "do": "If PcTuner also flags a program whose memory keeps growing, close that one and open it again: restarting it releases everything it held.",
+          "pointsTo": "One program leaks memory. Look for an update to it; until then, restarting it now and then keeps it in check."
+        },
+        {
+          "id": "page-file",
+          "title": "Let Windows manage the page file",
+          "do": "This needs administrator rights and a restart, so PcTuner only describes it. Open System Properties (search Start for \"advanced system settings\"), then Advanced, Performance, Settings, Advanced, Virtual memory, Change. Write down the current setting, then tick \"Automatically manage paging file size for all drives\", press OK and restart.",
+          "needsAdministrator": true,
+          "pointsTo": "The page file was fixed at a size too small for what you run."
+        }
+      ],
+      "ifNothingHelped": "Memory is still nearly full with those programs closed. The Memory view shows what holds it now."
+    },
+    {
+      "id": "background-load",
+      "title": "Quiet the background apps",
+      "findings": [ "background-cpu", "background-gpu" ],
+      "intro": "The finding names the apps that are taking processor or graphics time from the game. PcTuner needs about twenty seconds of readings after each step before it can tell.",
+      "check": "finding-cleared",
+      "steps": [
+        {
+          "id": "pause",
+          "title": "Pause or close the apps the finding names",
+          "do": "Close the ones you do not need while playing. Apps such as animated wallpapers usually have a pause-while-gaming setting, which is better than closing them every time.",
+          "pointsTo": "The same apps get in the way each time. Their pause-while-gaming setting, or not starting them with Windows, makes it stick."
+        },
+        {
+          "id": "startup",
+          "title": "Stop them starting with Windows",
+          "do": "Open Startup apps and switch off the ones you only want now and then. Nothing is closed by this; it takes effect the next time you sign in.",
+          "open": "startup-apps",
+          "pointsTo": "An app you rarely use was starting with Windows."
+        }
+      ],
+      "ifNothingHelped": "Background apps still take a share. If they are doing something you asked for (recording, a download, a call), that is their normal cost."
+    }
+  ]
+}

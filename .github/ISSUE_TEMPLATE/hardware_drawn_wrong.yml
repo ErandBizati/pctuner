@@ -1,0 +1,53 @@
+name: My hardware is drawn wrong
+description: The Cockpit drew a different graphics card, processor, cooler, memory layout or drive than the one you have.
+labels: [drawing]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The Cockpit draws what Windows reports, from a list of measures in the code. A missing model is drawn as the nearest one. Tell us what you have and it can be added: each model is one line.
+
+        Windows does not say which processor cooler is fitted or which cooler a board maker put on a graphics card, so those are picked in **Customize** and are not a fault.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Graphics card
+        - Processor (package, socket, dies, threads)
+        - Memory (slots, sticks, which are filled)
+        - Drives
+        - Something else on the board
+    validations:
+      required: true
+  - type: input
+    id: have
+    attributes:
+      label: What you have
+      description: "The exact model, for example: Sapphire Pulse RX 7800 XT, or Core i5-13600K."
+    validations:
+      required: true
+  - type: input
+    id: label
+    attributes:
+      label: What PcTuner's label beside the part says
+      description: "The name on the drawing, and for a graphics card the line in Customize under 'Graphics card' (it says when a nearest model was used)."
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong in the drawing
+      description: "For example: two fans drawn and the card has three; four memory slots drawn and the board has two; the sticks are in the wrong slots."
+    validations:
+      required: true
+  - type: textarea
+    id: measures
+    attributes:
+      label: Measures, if you know them
+      description: "For a graphics card: length and height in mm, how many slots thick, how many fans, which power sockets. A link to the maker's page is enough."
+  - type: textarea
+    id: picture
+    attributes:
+      label: A picture of the Cockpit (optional)
+      description: The Cockpit shows program names in a list. Turn the list off first (Customize, The drawing, program list) or crop the picture to the part.

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The step-by-step fixes: data, so that adding one needs no code. See docs/guided-fixes.md. -->
+    <EmbeddedResource Include="Guided\guided-fixes.json" LogicalName="PcTuner.Core.Guided.guided-fixes.json" />
+  </ItemGroup>
+
+</Project>

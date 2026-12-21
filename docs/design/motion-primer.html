@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Motion Primer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; every idea is a short claim, a demo you start yourself, then the evidence. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --sunk: #e9edf3; --ink: #141a23; --muted: #566273; --line: #d8dee8;
+  --accent: #1f63e0; --accent-ink: #ffffff; --warm: #c2600f; --good: #1d7f4e; --ghost: #9aa6b6;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1319; --surface: #171c24; --sunk: #10151c; --ink: #e6e9ee; --muted: #97a2b2; --line: #28303b;
+  --accent: #4fa3ff; --accent-ink: #08121f; --warm: #f0a35a; --good: #6fcf73; --ghost: #5b6676; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1319; --surface: #171c24; --sunk: #10151c; --ink: #e6e9ee; --muted: #97a2b2; --line: #28303b;
+  --accent: #4fa3ff; --accent-ink: #08121f; --warm: #f0a35a; --good: #6fcf73; --ghost: #5b6676; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+.page { max-width: 880px; margin: 0 auto; padding-block: 40px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.25rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1rem; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+.lede { color: var(--muted); font-size: 1.1rem; margin-top: 12px; }
+.mono, .val { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+header.top { display: grid; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+button { font: 500 0.9rem var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.9rem; }
+nav.toc a { color: var(--muted); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); }
+
+section { display: grid; gap: 16px; padding-block: 36px; border-bottom: 1px solid var(--line); }
+.num { font: 500 0.8rem var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.rule { font-size: 1.05rem; }
+.demo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.evidence { display: grid; gap: 8px; font-size: 0.92rem; color: var(--muted); }
+.evidence > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; align-items: baseline; }
+.tag { font: 500 0.72rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 0; }
+.tag.study, .tag.guide { color: var(--good); } .tag.systems { color: var(--accent); } .tag.infer, .tag.gap { color: var(--warm); } .tag.ours { color: var(--ink); }
+@media (max-width: 560px) { .evidence > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Lanes: a labelled track with a puck that travels its width. */
+.lanes { display: grid; gap: 10px; }
+.lane { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 12px; align-items: center; }
+.lane .label { font-size: 0.88rem; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.lane .label b { color: var(--ink); font-weight: 500; }
+.track { position: relative; height: 28px; border-radius: 14px; background: var(--sunk); min-width: 0; }
+.puck { position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); will-change: transform; }
+.puck.warm { background: var(--warm); }
+.mark { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--ghost); border-radius: 1px; }
+svg.curve { width: 30px; height: 30px; flex: none; }
+svg.curve path { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.curve rect { fill: none; stroke: var(--line); }
+@media (max-width: 560px) { .lane { grid-template-columns: 1fr; gap: 4px; } }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 620px) { .pair { grid-template-columns: 1fr; } }
+.stage { position: relative; background: var(--sunk); border-radius: 10px; min-height: 150px; overflow: hidden; }
+.stage h3 { position: absolute; left: 12px; top: 10px; font-size: 0.8rem; color: var(--muted); font-weight: 500; z-index: 2; }
+.card { position: absolute; left: 12px; right: 12px; height: 34px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent); display: flex; align-items: center; padding: 0 12px; font-size: 0.88rem; will-change: transform, opacity; }
+.card.new { border-left-color: var(--warm); }
+
+.rows { position: relative; height: 204px; }
+.row { position: absolute; left: 0; right: 0; height: 30px; display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3.2rem; gap: 12px; align-items: center;
+  font-size: 0.9rem; background: var(--surface); will-change: transform; }
+.row .fill { height: 6px; border-radius: 3px; background: var(--accent); }
+.row .val { text-align: right; color: var(--muted); }
+
+.meter { position: relative; height: 12px; border-radius: 6px; background: var(--sunk); overflow: visible; }
+.meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: var(--accent); }
+.meter .mark { top: -4px; bottom: -4px; }
+
+.bignum { font: 500 3rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+.numbox { background: var(--sunk); border-radius: 10px; padding: 16px; display: grid; gap: 8px; }
+.numbox h3 { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+.tiles { display: flex; gap: 8px; }
+.tile { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); will-change: transform, opacity; }
+
+svg.trace { width: 100%; height: 64px; background: var(--sunk); border-radius: 8px; display: block; }
+svg.trace polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+
+.chart { display: grid; gap: 8px; }
+.chart .r { display: grid; grid-template-columns: 13rem minmax(0, 1fr) 3rem; gap: 12px; align-items: center; font-size: 0.9rem; }
+.chart .b { height: 14px; border-radius: 4px; background: var(--accent); min-width: 2px; }
+.chart .b.warm { background: var(--warm); }
+@media (max-width: 560px) { .chart .r { grid-template-columns: 1fr 3rem; } .chart .r span:first-child { grid-column: 1 / -1; } }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+td.val { white-space: nowrap; }
+ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; max-width: 68ch; }
+footer { padding-top: 28px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <div>
+    <h1>Motion Primer</h1>
+    <p class="lede">Twelve ideas behind interface animation, each with a demo you start yourself and the evidence it rests on. Nothing on this page moves until you press a button, and nothing loops: that is the first rule in practice.</p>
+  </div>
+  <div class="controls">
+    <span class="hint">Playback speed</span>
+    <div class="seg" role="group" aria-label="Playback speed">
+      <button id="speed-1" aria-pressed="true">Real time</button>
+      <button id="speed-4" aria-pressed="false">4× slower</button>
+      <button id="speed-10" aria-pressed="false">10× slower</button>
+    </div>
+    <span class="hint">Slow it down to see a shape, then judge it at real time.</span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#why">Why animate</a><a href="#duration">Duration</a><a href="#easing">Easing</a><a href="#enter-exit">Enter and exit</a>
+    <a href="#interruption">Interruption</a><a href="#bounce">Bounce</a><a href="#numbers">Numbers</a><a href="#staging">Staging</a>
+    <a href="#stagger">Stagger</a><a href="#attention">Attention</a><a href="#reduced">Reduced motion</a><a href="#rest">Rest</a>
+    <a href="#values">Values</a><a href="#gaps">Not covered</a>
+  </nav>
+  <div class="evidence" aria-label="How evidence is labelled">
+    <div><span class="tag study">Study</span><span>A controlled experiment, read at the source.</span></div>
+    <div><span class="tag guide">Guideline</span><span>Published expert guidance or a formal standard. Considered advice, not an experiment.</span></div>
+    <div><span class="tag systems">Systems</span><span>What published design systems prescribe. Agreement between them is practice, not proof.</span></div>
+    <div><span class="tag infer">Inference</span><span>Our own step from the evidence to our case. Treat as a working assumption.</span></div>
+    <div><span class="tag gap">Gap</span><span>Something nobody appears to have tested.</span></div>
+    <div><span class="tag ours">Ours</span><span>What our own dashboard does, or something we measured or calculated ourselves.</span></div>
+  </div>
+</header>
+
+<section id="why">
+  <span class="num">01 · Why animate at all</span>
+  <h2>Motion explains a change to the same thing</h2>
+  <p class="rule">When the same items rearrange, moving them lets the eye follow each one. Cutting to the new order makes you re-read every label to find out what happened.</p>
+  <div class="demo">
+    <div class="bar"><button id="why-cut">Reorder with a cut</button><button id="why-move" class="primary">Reorder with motion</button>
+      <span class="hint">Watch one row and say where it went.</span></div>
+    <div class="rows" id="why-rows"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag study">Study</span><span>Animated transitions beat an instant cut for tracking objects in every transition type tested. <a href="https://idl.cs.washington.edu/files/2007-AnimatedTransitions-InfoVis.pdf">Heer and Robertson, 2007</a></span></div>
+    <div><span class="tag study">Study</span><span>A caution: an earlier review found many claimed benefits of animation were confounded, and that animations are often too fast or too complex to follow. <a href="https://hci.stanford.edu/courses/cs448b/papers/Tversky_AnimationFacilitate_IJHCS02.pdf">Tversky and others, 2002</a></span></div>
+    <div><span class="tag guide">Guideline</span><span>Things that persist move; things that arrive or leave fade; unrelated content is cross-faded or cut. <a href="https://bost.ocks.org/mike/constancy/">Bostock, Object Constancy</a></span></div>
+  </div>
+</section>
+
+<section id="duration">
+  <span class="num">02 · Duration</span>
+  <h2>Ordinary interface motion lasts 200 to 300 ms</h2>
+  <p class="rule">The same move at four lengths. At 100 ms it is nearly a cut; at 500 ms you are waiting for it; at a full second it is in the way.</p>
+  <div class="demo">
+    <div class="bar"><button id="dur-play" class="primary">Play</button></div>
+    <div class="lanes" id="dur-lanes"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag guide">Guideline</span><span>Most interface animations should last 100 to 500 ms; about 500 ms starts to drag; the more often one plays, the shorter and subtler it should be. <a href="https://www.nngroup.com/articles/animation-duration/">Nielsen Norman Group</a></span></div>
+    <div><span class="tag systems">Systems</span><span>Fluent 200 ms, Carbon 240 ms, Windows and Atlassian 250 ms for an ordinary transition. Material is the outlier at 400 to 500 ms.</span></div>
+    <div><span class="tag infer">Inference</span><span>The studies that showed animation helps used 1 to 2 second transitions that people studied closely. Nobody has tested the best length for quick, frequent interface changes.</span></div>
+  </div>
+</section>
+
+<section id="easing">
+  <span class="num">03 · Easing</span>
+  <h2>Easing is the shape of the speed</h2>
+  <p class="rule">Four ways to cover the same distance in the same time. Things arriving should slow into place. Things leaving should speed up and go. Things already on screen that move elsewhere should start and finish slowly. Constant speed is for spinners.</p>
+  <div class="demo">
+    <div class="bar"><button id="ease-play" class="primary">Play</button><span class="hint">Played at 500 ms so the shapes show. Each small graph is progress against time.</span></div>
+    <div class="lanes" id="ease-lanes"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag study">Study</span><span>Slow-in and slow-out gave the lowest tracking error of four pacings: 0.28, against 0.49 for constant speed and 0.65 for fast-in and fast-out. <a href="https://cs.au.dk/~elm/pdf/timedistort.pdf">Dragicevic and others, 2011</a></span></div>
+    <div><span class="tag systems">Systems</span><span>Material, Windows, Atlassian and Carbon all give entrances a decelerating curve and exits an accelerating one. <a href="https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/motion">Microsoft, Motion in Windows 11</a></span></div>
+    <div><span class="tag infer">Inference</span><span>The study tested a symmetric curve over one second. Whether the lopsided curves that design systems publish track as well has not been tested.</span></div>
+  </div>
+</section>
+
+<section id="enter-exit">
+  <span class="num">04 · Entering and leaving</span>
+  <h2>An exit is never slower than its entrance</h2>
+  <p class="rule">Arriving deserves a moment, because there is something new to read. Leaving does not: the person has already moved on.</p>
+  <div class="demo">
+    <div class="bar"><button id="ee-toggle" class="primary">Show</button></div>
+    <div class="pair">
+      <div class="stage" id="ee-good"><h3>Slows in over 250 ms, leaves in 167 ms</h3></div>
+      <div class="stage" id="ee-bad"><h3>Speeds in, then lingers on the way out for 500 ms</h3></div>
+    </div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag systems">Systems</span><span>Published pairs, in and out: Windows 11 entrances 167 to 333 ms with exits fixed at 167; WinUI 300 and 150; Material 250 and 200; Nielsen Norman Group 300 and 200 to 250.</span></div>
+    <div><span class="tag systems">Systems</span><span>A view should leave the way it came, and things open from and close toward whatever triggered them.</span></div>
+    <div><span class="tag ours">Ours</span><span>Our dashboard does not speed its exits away. It follows Windows 11's table, which gives a quick exit the same slowing curve as an entrance, always with a fade. Microsoft's two pages disagree on this: its timing page gives exits the speeding-away curve shown above.</span></div>
+  </div>
+</section>
+
+<section id="interruption">
+  <span class="num">05 · Interruption</span>
+  <h2>A spring carries its speed into a new target</h2>
+  <p class="rule">A timed curve always starts from standstill, so redirecting one mid-flight makes it stop and start again. A spring keeps the speed it has and bends toward the new target. Press the last button for a guaranteed interruption, or click targets yourself while the dots are moving. Sent back the way it came, a spring still has to slow down and turn, but it never changes speed in an instant.</p>
+  <div class="demo">
+    <div class="bar"><button data-go="0">Left</button><button data-go="0.5">Middle</button><button data-go="1">Right</button>
+      <button id="int-auto" class="primary">Head for the middle, then change to the right</button></div>
+    <div class="lanes">
+      <div class="lane"><div class="label"><b>Timed curve</b></div><div class="track" id="int-timed"><div class="puck warm"></div></div></div>
+      <div class="lane"><div class="label"><b>Spring</b></div><div class="track" id="int-spring"><div class="puck"></div></div></div>
+    </div>
+    <svg class="trace" id="int-trace" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="Speed over time for both dots">
+      <polyline id="tr-timed" stroke="var(--warm)" points=""></polyline><polyline id="tr-spring" stroke="var(--accent)" points=""></polyline></svg>
+    <div class="legend"><span><span class="dot" style="background:var(--warm)"></span>Timed curve: speed falls to zero the instant it is redirected</span>
+      <span><span class="dot" style="background:var(--accent)"></span>Spring: speed changes smoothly</span><span>Graph: speed against time</span></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag systems">Systems</span><span>A timing curve cannot take a starting speed; a spring stays continuous in position and speed when retargeted. <a href="https://developer.apple.com/videos/play/wwdc2023/10158/">Apple, Animate with springs</a></span></div>
+    <div><span class="tag gap">Gap</span><span>No source compares springs and curves with user testing. The mechanism is certain; the benefit to people is unmeasured.</span></div>
+    <div><span class="tag ours">Ours</span><span>Springs use Material's default: damping 0.9, stiffness 700. Our dashboard uses a spring only for fades and meters, because its position changes are over before the next sample arrives.</span></div>
+  </div>
+</section>
+
+<section id="bounce">
+  <span class="num">06 · Bounce</span>
+  <h2>Anything read as a value must not overshoot</h2>
+  <p class="rule">The same spring at three dampings. With none to spare it glides in. Looser, it shoots past the line and comes back, and for that moment a meter shows a number that was never true.</p>
+  <div class="demo">
+    <div class="bar"><button id="bounce-play" class="primary">Change the value</button><span class="hint">The line is the real value.</span></div>
+    <div class="lanes" id="bounce-lanes"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag systems">Systems</span><span>Material's springs for colour and opacity have damping 1, so they cannot overshoot. Apple's advice is to start with no bounce and add it only for a reason. <a href="https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StandardMotionTokens.kt">Material tokens</a></span></div>
+    <div><span class="tag infer">Inference</span><span>That no-bounce is the right choice for meters and numbers is our reasoning: an overshoot shows a value beyond the real one.</span></div>
+    <div><span class="tag ours">Ours</span><span>A damping of 0.6 overshoots by about 9.5% of the distance travelled; 0.8 by about 1.5%.</span></div>
+  </div>
+</section>
+
+<section id="numbers">
+  <span class="num">07 · Numbers</span>
+  <h2>A number you read exactly should simply change</h2>
+  <p class="rule">Counting up looks lively, but every figure on the way was never measured, and the number cannot be read until it stops.</p>
+  <div class="demo">
+    <div class="bar"><button id="num-play" class="primary">New reading</button></div>
+    <div class="pair">
+      <div class="numbox"><h3>Counts to the new value over 250 ms</h3><div class="bignum" id="num-count">47%</div></div>
+      <div class="numbox"><h3>Changes at once</h3><div class="bignum" id="num-swap">47%</div></div>
+    </div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag guide">Guideline</span><span>Values a person must read reliably should not update more than once a second. <a href="https://www.nrc.gov/docs/ML2016/ML20162A214.pdf">NUREG-0700, guideline 1.4-3</a></span></div>
+    <div><span class="tag infer">Inference</span><span>Applying that to count-up animation is our step. No study compares counting, rolling digits, cross-fading and plain swapping.</span></div>
+    <div><span class="tag guide">Guideline</span><span>Use figures of equal width for any number that changes, or the digits shuffle sideways.</span></div>
+  </div>
+</section>
+
+<section id="staging">
+  <span class="num">08 · Staging</span>
+  <h2>Different kinds of change take turns</h2>
+  <p class="rule">When a new item needs room, the others move first and the newcomer appears in the space they leave. Start both together and it fades in underneath something still sliding off it.</p>
+  <div class="demo">
+    <div class="bar"><button id="stage-toggle" class="primary">Add a card at the top</button></div>
+    <div class="pair">
+      <div class="stage" id="stage-bad" style="min-height:190px"><h3>Everything at once</h3></div>
+      <div class="stage" id="stage-good" style="min-height:190px"><h3>Make room, then enter</h3></div>
+    </div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag study">Study</span><span>Simple two-step staging helped tracking in some transitions and hurt where two steps were squeezed into a short time. <a href="https://idl.cs.washington.edu/files/2007-AnimatedTransitions-InfoVis.pdf">Heer and Robertson, 2007</a></span></div>
+    <div><span class="tag ours">Ours</span><span>A frame capture of our dashboard showed a new card fading in under one still moving. Making it wait for the others fixed it; the whole entrance now takes about half a second.</span></div>
+  </div>
+</section>
+
+<section id="stagger">
+  <span class="num">09 · Stagger</span>
+  <h2>Similar things move together</h2>
+  <p class="rule">Starting similar items one after another looks choreographed, but it does not help anyone follow them. Keep it for a one-time entrance, and keep the gap tiny.</p>
+  <div class="demo">
+    <div class="bar"><button id="stag-play" class="primary">Play</button></div>
+    <div class="lanes" id="stag-lanes"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag study">Study</span><span>Offsetting start times had a negligible or negative effect on tracking. Known to us from the abstract only. <a href="https://hal.archives-ouvertes.fr/hal-01054408v1">Chevalier and others, 2014</a></span></div>
+    <div><span class="tag systems">Systems</span><span>The only published figure: 20 ms between items, the whole sequence inside 500 ms. <a href="https://carbondesignsystem.com/elements/motion/choreography/">Carbon, Choreography</a></span></div>
+  </div>
+</section>
+
+<section id="attention">
+  <span class="num">10 · Attention</span>
+  <h2>Motion is the loudest signal, so ration it</h2>
+  <p class="rule">At the edge of vision people miss a change of colour one time in four, and almost never miss movement. That makes motion right for an alert and wrong for routine updates, which would cry wolf every second.</p>
+  <div class="demo">
+    <h3>Changes missed while busy with another task</h3>
+    <div class="chart">
+      <div class="r"><span>Colour, near where you look</span><div><div class="b" style="width:24%"></div></div><span class="val">6%</span></div>
+      <div class="r"><span>Colour, at the edge</span><div><div class="b warm" style="width:100%"></div></div><span class="val">25%</span></div>
+      <div class="r"><span>Motion, at the edge</span><div><div class="b" style="width:8%"></div></div><span class="val">&lt;2%</span></div>
+    </div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag study">Study</span><span>Figures above, and a ranking of distraction: blinking least, then a small back-and-forth, then zooming, with travelling motion the most distracting. <a href="https://www.interruptions.net/literature/Bartram-IJHCS03.pdf">Bartram and others, 2003</a></span></div>
+    <div><span class="tag guide">Guideline</span><span>Flash only for an urgent need for attention, never for routine information, and give a way to acknowledge it. NUREG-0700.</span></div>
+    <div><span class="tag infer">Inference</span><span>Our ladder: severity by colour and position; one short entrance when something appears; a small anchored pulse only for an unacknowledged critical alert.</span></div>
+  </div>
+</section>
+
+<section id="reduced">
+  <span class="num">11 · Reduced motion</span>
+  <h2>Less motion means fades; off means instant</h2>
+  <p class="rule">Some people are made unwell by movement on screen, and some simply dislike it. A fade changes nothing's position, so it is the accepted substitute. Motion must never be the only way something is communicated.</p>
+  <div class="demo">
+    <div class="bar"><button data-rm="full" class="primary">Move it: full motion</button><button data-rm="fade">Move it: fades only</button><button data-rm="off">Move it: off</button></div>
+    <div class="stage" id="rm-stage" style="min-height:120px"></div>
+  </div>
+  <div class="evidence">
+    <div><span class="tag systems">Systems</span><span>Apple and Material replace sliding with fades. Atlassian goes instant instead. <a href="https://developer.apple.com/design/human-interface-guidelines/accessibility">Apple, Accessibility</a></span></div>
+    <div><span class="tag guide">Guideline</span><span>A change of colour or opacity that does not alter size, shape or position is not counted as motion by the web accessibility guidelines.</span></div>
+    <div><span class="tag ours">Ours</span><span>Our Still style is the fades-only level; turning animations off, or Windows' own setting being off, means instant.</span></div>
+  </div>
+</section>
+
+<section id="rest">
+  <span class="num">12 · Rest</span>
+  <h2>Stillness is part of the design</h2>
+  <p class="rule">Animate briefly after a change, then draw nothing. One long or looping animation sets the cost for the whole screen, and gives the eye nowhere to settle.</p>
+  <div class="demo">
+    <h3>One second on our dashboard: time spent moving</h3>
+    <div class="chart">
+      <div class="r"><span>First design, 700 ms heartbeat</span><div><div class="b warm" style="width:70%"></div></div><span class="val">70%</span></div>
+      <div class="r"><span>Now, an ordinary update</span><div><div class="b" style="width:25%"></div></div><span class="val">25%</span></div>
+      <div class="r"><span>Now, when a finding enters</span><div><div class="b" style="width:50%"></div></div><span class="val">50%</span></div>
+    </div>
+    <p class="hint">Measured cost with animations always on: 1.07% of the processor with the first design, 0.52% now. One 60-second run each. The two designs differ in more than the heartbeat, and the parts were not measured separately.</p>
+  </div>
+  <div class="evidence">
+    <div><span class="tag systems">Systems</span><span>A spring should stop once the remaining movement is smaller than anything visible: a pixel for position, one step of 256 for opacity. <a href="https://developer.android.com/reference/androidx/dynamicanimation/animation/DynamicAnimation">Android</a></span></div>
+    <div><span class="tag infer">Inference</span><span>That time spent animating is the main cost lever is reasoning; nobody has published battery or power figures for continuous interface animation.</span></div>
+  </div>
+</section>
+
+<section id="values">
+  <span class="num">13 · Values to start from</span>
+  <h2>Published values, and which ones our dashboard uses</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>For</th><th>Published value</th><th>From</th><th>In our dashboard</th></tr></thead>
+    <tbody>
+      <tr><td>Something leaving</td><td class="val mono">167 ms</td><td>Windows 11 exit timing</td><td>Yes, and for colour changes</td></tr>
+      <tr><td>Something arriving or moving</td><td class="val mono">250 ms</td><td>Windows 11 entrance timing</td><td>Yes</td></tr>
+      <tr><td>Upper limit for an entrance</td><td class="val mono">333 ms</td><td>Windows 11</td><td>Not used; entrances are 250 ms</td></tr>
+      <tr><td>Smallest fade worth having</td><td class="val mono">83 ms</td><td>Windows 11, linear</td><td>In the Still style</td></tr>
+      <tr><td>Hover and press feedback</td><td class="val mono">50–150 ms</td><td>Atlassian, Carbon</td><td>167 ms, just above the range</td></tr>
+      <tr><td>Arriving (slows in)</td><td class="val mono">0, 0, 0, 1</td><td>Windows 11 entrance curve</td><td>Yes</td></tr>
+      <tr><td>Leaving for good (speeds away)</td><td class="val mono">1, 0, 1, 1</td><td>Microsoft timing and easing</td><td>No. Exits use 0, 0, 0, 1 with a fade, from Windows 11's table</td></tr>
+      <tr><td>Moving between two places</td><td class="val mono">0.33, 0, 0.67, 1</td><td>Fluent "easy ease"</td><td>Yes</td></tr>
+      <tr><td>Material's on-screen curve</td><td class="val mono">0.2, 0, 0, 1</td><td>Material 3 standard</td><td>No. It was the first design's curve</td></tr>
+      <tr><td>Spring for position</td><td class="val mono">damping 0.9 · stiffness 1400 / 700 / 300</td><td>Material 3: fast, default, slow</td><td>Not used; positions run on timed curves</td></tr>
+      <tr><td>Spring for values, fades, colour</td><td class="val mono">damping 1 · stiffness 3800 / 1600 / 800</td><td>Material 3 effects</td><td>Yes, for fades and meters</td></tr>
+      <tr><td>Gap between items in an entrance</td><td class="val mono">20 ms, total ≤ 500 ms</td><td>Carbon</td><td>Yes, at launch</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">Curves are the four numbers of a cubic bezier, as designers quote them. Spring stiffness assumes a mass of one.</p>
+</section>
+
+<section id="gaps">
+  <span class="num">What this does not cover</span>
+  <h2>Researched for a dashboard, not for everything</h2>
+  <p>Everything above was gathered for a screen that updates once a second and is watched, not operated. These areas have not been researched, and nothing here should be taken as guidance for them:</p>
+  <ul>
+    <li>Motion a person drives directly: dragging, swiping, scrolling, and what happens on release.</li>
+    <li>Moving between pages or views.</li>
+    <li>Expressive and brand motion, where character matters more than restraint.</li>
+    <li>Building any of this for the web.</li>
+  </ul>
+  <p>And one gap sits under all of it: no study has compared animated and static updates on a display that refreshes once a second. Every step from the research to that case is our inference.</p>
+</section>
+
+<footer>
+  <p>Full reference with every source and confidence level: <span class="mono">docs/design/motion.md</span>.</p>
+  <p>The spring on this page is the same calculation the dashboard uses, solved exactly for the time elapsed, so it behaves the same at any frame rate.</p>
+</footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  // ---- Engine: one frame loop that runs only while something is moving. ----
+  let speed = 1, last = 0, running = false;
+  const active = new Set();
+  function frame(now) {
+    // Real elapsed time, so a slow frame does not stretch a duration; only a long stall (a hidden tab) is cut short.
+    const dt = last ? Math.min((now - last) / 1000, 0.25) : 0;
+    last = now;
+    // A step replaced earlier in this same frame must not run again, or it would overwrite its replacement.
+    for (const step of [...active]) if (active.has(step) && step(dt / speed) === false) active.delete(step);
+    if (active.size) requestAnimationFrame(frame); else { running = false; last = 0; }
+  }
+  function run(step) {
+    active.add(step);
+    if (!running) { running = true; last = 0; requestAnimationFrame(frame); }
+    return () => active.delete(step);
+  }
+
+  // A cubic bezier as designers quote it: find the parameter whose x is the elapsed time, read off y.
+  function bezier(x1, y1, x2, y2) {
+    const curve = (s, a, b) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+    return t => {
+      let s = t;
+      for (let i = 0; i < 8; i++) {
+        const err = curve(s, x1, x2) - t;
+        const slope = 3 * (1 - s) * (1 - s) * x1 + 6 * (1 - s) * s * (x2 - x1) + 3 * s * s * (1 - x2);
+        if (Math.abs(err) < 1e-5 || Math.abs(slope) < 1e-6) break;
+        s = Math.min(1, Math.max(0, s - err / slope));
+      }
+      return curve(s, y1, y2);
+    };
+  }
+  const ease = { linear: t => t, arrive: bezier(0, 0, 0, 1), leave: bezier(1, 0, 1, 1), move: bezier(0.33, 0, 0.67, 1), standard: bezier(0.2, 0, 0, 1) };
+
+  // A timed animation. Starting another under the same key replaces it from wherever it had got to.
+  const slots = new WeakMap();
+  function tween(target, key, o) {
+    let map = slots.get(target); if (!map) slots.set(target, map = {});
+    if (map[key]) map[key]();
+    let t = -(o.delay || 0) / 1000;
+    const d = o.ms / 1000, fn = o.ease || ease.move;
+    if (t < 0 && o.hold) o.update(o.from);
+    map[key] = run(dt => {
+      t += dt;
+      if (t < 0) return;
+      const p = d <= 0 ? 1 : Math.min(t / d, 1);
+      o.update(o.from + (o.to - o.from) * fn(p));
+      if (p >= 1) { map[key] = null; if (o.done) o.done(); return false; }
+    });
+  }
+
+  // The damped spring, solved exactly: displacement and velocity after t seconds.
+  function solve(offset, velocity, frequency, damping, t) {
+    if (t <= 0) return [offset, velocity];
+    const decay = Math.exp(-damping * frequency * t);
+    if (damping >= 1) {
+      const c = velocity + frequency * offset;
+      return [decay * (offset + c * t), decay * (velocity - frequency * c * t)];
+    }
+    const wd = frequency * Math.sqrt(1 - damping * damping);
+    const a = offset, b = (velocity + damping * frequency * offset) / wd;
+    const cos = Math.cos(wd * t), sin = Math.sin(wd * t);
+    return [decay * (a * cos + b * sin), decay * ((b * wd - damping * frequency * a) * cos - (a * wd + damping * frequency * b) * sin)];
+  }
+  // Retargeting keeps value and velocity. Rest is "closer than can be seen and too slow to matter".
+  function springTo(s, to, o) {
+    s.to = to; s.frequency = Math.sqrt(o.stiffness); s.damping = o.damping; s.rest = o.rest; s.update = o.update;
+    if (s.active) return;
+    s.active = true;
+    run(dt => {
+      const [off, vel] = solve(s.value - s.to, s.velocity, s.frequency, s.damping, dt);
+      s.value = s.to + off; s.velocity = vel;
+      if (Math.abs(off) <= s.rest && Math.abs(vel) <= s.rest * 60) { s.value = s.to; s.velocity = 0; s.active = false; s.update(s.value, 0); return false; }
+      s.update(s.value, s.velocity);
+    });
+  }
+
+  const travel = track => track.clientWidth - 28;
+  const place = (node, x) => { node.style.transform = `translateX(${x}px)`; };
+
+  // ---- Playback speed ----
+  for (const n of [1, 4, 10]) $("#speed-" + n).addEventListener("click", () => {
+    speed = n;
+    for (const m of [1, 4, 10]) $("#speed-" + m).setAttribute("aria-pressed", String(m === n));
+  });
+
+  // ---- Lanes: a row of pucks that all make the same trip, there on one press and back on the next. ----
+  function lanes(host, specs, button, go) {
+    const items = specs.map(spec => {
+      const lane = el("div", "lane"), label = el("div", "label", spec.label), track = el("div", "track"), puck = el("div", "puck");
+      if (spec.before) label.prepend(spec.before);
+      track.append(puck); lane.append(label, track); host.append(lane);
+      return { spec, track, puck, x: 0 };
+    });
+    let there = false;
+    button.addEventListener("click", () => { there = !there; items.forEach((item, i) => go(item, there, i)); });
+    return items;
+  }
+  function curveIcon(fn) {
+    let d = "";
+    for (let i = 0; i <= 24; i++) d += (i ? "L" : "M") + (3 + 24 * i / 24).toFixed(1) + " " + (27 - 24 * fn(i / 24)).toFixed(1);
+    const svg = el("span");
+    svg.innerHTML = `<svg class="curve" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24"/><path d="${d}"/></svg>`;
+    return svg.firstChild;
+  }
+  const trip = (item, there, o) => tween(item.puck, "x", Object.assign({ from: item.x, to: there ? travel(item.track) : 0, update: v => { item.x = v; place(item.puck, v); } }, o));
+
+  lanes($("#dur-lanes"), [100, 250, 500, 1000].map(ms => ({ ms, label: `<b class="mono">${ms} ms</b>` })), $("#dur-play"),
+    (item, there) => trip(item, there, { ms: item.spec.ms, ease: ease.move }));
+
+  lanes($("#ease-lanes"), [
+    { fn: ease.linear, label: "<b>Constant</b>" }, { fn: ease.arrive, label: "<b>Slows in</b>" },
+    { fn: ease.leave, label: "<b>Speeds away</b>" }, { fn: ease.move, label: "<b>Slow, fast, slow</b>" },
+  ].map(s => Object.assign(s, { before: curveIcon(s.fn) })), $("#ease-play"),
+    (item, there) => trip(item, there, { ms: 500, ease: item.spec.fn }));
+
+  // ---- 01 Why animate: a ranked list reordered by a cut or by motion ----
+  {
+    const host = $("#why-rows");
+    const data = [["Starfall", 52], ["Encoder", 25], ["Discord", 9], ["Browser", 6], ["System", 3], ["Wallpaper", 2]];
+    const orders = [[0, 1, 2, 3, 4, 5], [0, 2, 1, 4, 3, 5], [1, 0, 2, 4, 5, 3], [0, 1, 3, 2, 5, 4]];
+    let step = 0;
+    const rows = data.map(([name, value], i) => {
+      const row = el("div", "row", `<span>${name}</span><div><div class="fill" style="width:${Math.max(3, value * 1.8)}%"></div></div><span class="val">${value}%</span>`);
+      row.y = i * 34; row.style.transform = `translateY(${row.y}px)`; host.append(row); return row;
+    });
+    const reorder = animated => {
+      step = (step + 1) % orders.length;
+      orders[step].forEach((index, slot) => {
+        const row = rows[index], to = slot * 34;
+        row.style.zIndex = to < row.y ? 1 : 0;
+        const set = v => { row.y = v; row.style.transform = `translateY(${v}px)`; };
+        if (animated) tween(row, "y", { from: row.y, to, ms: 250, ease: ease.move, update: set });
+        else tween(row, "y", { from: to, to, ms: 0, update: set });
+      });
+    };
+    $("#why-cut").addEventListener("click", () => reorder(false));
+    $("#why-move").addEventListener("click", () => reorder(true));
+  }
+
+  // ---- 04 Enter and exit ----
+  {
+    const make = host => { const c = el("div", "card", "Background apps are using the GPU"); c.style.top = "58px"; c.style.opacity = 0; c.o = 0; c.x = 14; host.append(c); return c; };
+    const good = make($("#ee-good")), bad = make($("#ee-bad"));
+    const show = (c, shown, ms, fn) => {
+      tween(c, "o", { from: c.o, to: shown ? 1 : 0, ms, ease: ease.linear, update: v => { c.o = v; c.style.opacity = v; } });
+      tween(c, "x", { from: c.x, to: shown ? 0 : 14, ms, ease: fn, update: v => { c.x = v; c.style.transform = `translateX(${v}px)`; } });
+    };
+    let shown = false;
+    $("#ee-toggle").addEventListener("click", e => {
+      shown = !shown; e.currentTarget.textContent = shown ? "Hide" : "Show";
+      show(good, shown, shown ? 250 : 167, shown ? ease.arrive : ease.leave);
+      show(bad, shown, shown ? 250 : 500, shown ? ease.leave : ease.arrive);
+    });
+  }
+
+  // ---- 05 Interruption: timed curve against spring, with a live speed trace ----
+  const interrupt = (() => {
+    const timedTrack = $("#int-timed"), springTrack = $("#int-spring");
+    const timed = { puck: $(".puck", timedTrack), value: 0, velocity: 0, moving: false };
+    const spring = { puck: $(".puck", springTrack), value: 0, velocity: 0, active: false };
+    const trace = { t: 0, timed: [], spring: [], on: false };
+    const draw = () => {
+      const peak = Math.max(1, ...trace.timed.map(p => p[1]), ...trace.spring.map(p => p[1]));
+      const span = Math.max(0.8, trace.t);
+      const pts = list => list.map(([t, v]) => (300 * t / span).toFixed(1) + "," + (60 - 54 * v / peak).toFixed(1)).join(" ");
+      $("#tr-timed").setAttribute("points", pts(trace.timed));
+      $("#tr-spring").setAttribute("points", pts(trace.spring));
+    };
+    const watch = () => {
+      if (trace.on) return;
+      trace.on = true; trace.t = 0; trace.timed = []; trace.spring = [];
+      run(dt => {
+        trace.t += dt;
+        trace.timed.push([trace.t, Math.abs(timed.velocity)]); trace.spring.push([trace.t, Math.abs(spring.velocity)]);
+        draw();
+        if (!timed.moving && !spring.active && dt > 0) { trace.on = false; return false; }
+      });
+    };
+    const go = fraction => {
+      const to = fraction * travel(timedTrack);
+      // Timed: a fresh 300 ms curve from wherever the dot is, which is what a timeline does when replaced.
+      let previous = timed.value;
+      timed.moving = true;
+      tween(timed, "x", { from: timed.value, to, ms: 300, ease: ease.standard,
+        update: v => { timed.value = v; place(timed.puck, v); },
+        done: () => { timed.moving = false; timed.velocity = 0; } });
+      run(dt => { if (!timed.moving) return false; if (dt > 0) { timed.velocity = (timed.value - previous) / dt; previous = timed.value; } });
+      springTo(spring, fraction * travel(springTrack), { stiffness: 700, damping: 0.9, rest: 0.25, update: v => place(spring.puck, v) });
+      watch();
+    };
+    document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.go))));
+    $("#int-auto").addEventListener("click", () => {
+      go(0);
+      let t = 0, stage = 0;
+      // Back to the left, off to the middle, and 120 ms into that trip the target moves further right:
+      // the same direction, caught while both dots are at speed.
+      run(dt => { t += dt; if (stage === 0 && t > 0.45) { stage = 1; go(0.5); } if (stage === 1 && t > 0.57) { go(1); return false; } });
+    });
+    return { timed, spring, trace, go };
+  })();
+
+  // ---- 06 Bounce: one spring, three dampings, driving a meter ----
+  const bounce = [];
+  {
+    const host = $("#bounce-lanes");
+    [[1, "No bounce"], [0.8, "A little"], [0.6, "Loose"]].forEach(([damping, name]) => {
+      const lane = el("div", "lane"), meter = el("div", "meter"), fill = el("div", "fill"), mark = el("div", "mark");
+      lane.append(el("div", "label", `<b>${name}</b><span class="mono">${damping.toFixed(1)}</span>`), meter);
+      meter.append(fill, mark); host.append(lane);
+      const s = { value: 20, velocity: 0, active: false, damping, fill, mark, peak: 0 };
+      fill.style.width = "20%"; mark.style.left = "20%";
+      bounce.push(s);
+    });
+    let high = false;
+    $("#bounce-play").addEventListener("click", () => {
+      high = !high; const to = high ? 70 : 20;
+      bounce.forEach(s => { s.mark.style.left = to + "%"; s.peak = s.value;
+        springTo(s, to, { stiffness: 380, damping: s.damping, rest: 0.05, update: v => { s.peak = high ? Math.max(s.peak, v) : Math.min(s.peak, v); s.fill.style.width = Math.max(0, v) + "%"; } }); });
+    });
+  }
+
+  // ---- 07 Numbers ----
+  {
+    const readings = [47, 94, 61, 12, 88, 35]; let i = 0;
+    const count = $("#num-count"), swap = $("#num-swap"); count.v = 47;
+    $("#num-play").addEventListener("click", () => {
+      i = (i + 1) % readings.length;
+      swap.textContent = readings[i] + "%";
+      tween(count, "v", { from: count.v, to: readings[i], ms: 250, ease: ease.move, update: v => { count.v = v; count.textContent = Math.round(v) + "%"; } });
+    });
+  }
+
+  // ---- 08 Staging ----
+  {
+    const build = host => {
+      const cards = ["GPU is the limit", "Background apps are using the GPU"].map((text, i) => { const c = el("div", "card", text); c.y = 40 + i * 42; c.style.transform = `translateY(${c.y}px)`; host.append(c); return c; });
+      const fresh = el("div", "card new", "CPU is saturated"); fresh.o = 0; fresh.style.opacity = 0; fresh.style.transform = "translateY(40px)"; host.append(fresh);
+      return { cards, fresh };
+    };
+    const bad = build($("#stage-bad")), good = build($("#stage-good"));
+    const apply = (set, added, wait) => {
+      set.cards.forEach((c, i) => tween(c, "y", { from: c.y, to: 40 + (i + (added ? 1 : 0)) * 42, ms: 250, ease: ease.move, delay: added ? 0 : 167,
+        update: v => { c.y = v; c.style.transform = `translateY(${v}px)`; } }));
+      tween(set.fresh, "o", { from: set.fresh.o, to: added ? 1 : 0, ms: added ? 250 : 167, delay: added ? wait : 0, ease: ease.linear,
+        update: v => { set.fresh.o = v; set.fresh.style.opacity = v; } });
+    };
+    let added = false;
+    $("#stage-toggle").addEventListener("click", e => {
+      added = !added; e.currentTarget.textContent = added ? "Remove it" : "Add a card at the top";
+      apply(bad, added, 0); apply(good, added, 250);
+    });
+  }
+
+  // ---- 09 Stagger ----
+  {
+    const host = $("#stag-lanes"); const groups = [];
+    [[0, "Together"], [20, "20 ms apart"], [80, "80 ms apart"]].forEach(([gap, name]) => {
+      const lane = el("div", "lane"), tiles = el("div", "tiles");
+      lane.append(el("div", "label", `<b>${name}</b>`), tiles); host.append(lane);
+      const list = Array.from({ length: 7 }, () => { const t = el("div", "tile"); t.o = 0; t.y = 12; t.style.opacity = 0; t.style.transform = "translateY(12px)"; tiles.append(t); return t; });
+      groups.push({ gap, list });
+    });
+    let shown = false;
+    $("#stag-play").addEventListener("click", e => {
+      shown = !shown; e.currentTarget.textContent = shown ? "Reset" : "Play";
+      groups.forEach(g => g.list.forEach((t, i) => {
+        const delay = shown ? i * g.gap : 0, ms = shown ? 250 : 0;
+        tween(t, "o", { from: t.o, to: shown ? 1 : 0, ms, delay, ease: ease.linear, update: v => { t.o = v; t.style.opacity = v; } });
+        tween(t, "y", { from: t.y, to: shown ? 0 : 12, ms, delay, ease: ease.arrive, update: v => { t.y = v; t.style.transform = `translateY(${v}px)`; } });
+      }));
+    });
+  }
+
+  // ---- 11 Reduced motion ----
+  {
+    const stage = $("#rm-stage"), card = el("div", "card", "The same change, three ways");
+    card.style.top = "43px"; card.style.right = "auto"; card.style.width = "min(260px, 60%)"; card.x = 0; card.o = 1; stage.append(card);
+    let right = false;
+    const far = () => stage.clientWidth - card.offsetWidth - 24;
+    const setX = v => { card.x = v; card.style.transform = `translateX(${v}px)`; };
+    const setO = v => { card.o = v; card.style.opacity = v; };
+    document.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => {
+      right = !right; const to = right ? far() : 0, mode = b.dataset.rm;
+      if (mode === "full") { tween(card, "o", { from: 1, to: 1, ms: 0, update: setO }); tween(card, "x", { from: card.x, to, ms: 250, ease: ease.move, update: setX }); }
+      else if (mode === "fade") tween(card, "o", { from: card.o, to: 0, ms: 83, ease: ease.linear, update: setO,
+        done: () => { tween(card, "x", { from: to, to, ms: 0, update: setX }); tween(card, "o", { from: 0, to: 1, ms: 100, ease: ease.linear, update: setO }); } });
+      else { tween(card, "x", { from: to, to, ms: 0, update: setX }); tween(card, "o", { from: 1, to: 1, ms: 0, update: setO }); }
+    }));
+  }
+
+  // For checking the maths from outside the page.
+  window.motionPrimer = { solve, bezier, ease, interrupt, bounce, active, get speed() { return speed; } };
+})();
+</script>
+</body>
+</html>

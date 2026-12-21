@@ -1,0 +1,10 @@
+# Only what the code already does, so opening a file never reformats it.
+root = true
+
+[*.{cs,xaml,ps1,py}]
+indent_style = space
+indent_size = 4
+
+[*.{json,csproj,yml,yaml}]
+indent_style = space
+indent_size = 2

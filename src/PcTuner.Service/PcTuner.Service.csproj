@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\PcTuner.Core\PcTuner.Core.csproj" />
+    <!-- Thresholds for the rule engine; editable next to the exe without a rebuild. -->
+    <Content Include="rules.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The pipe server is tested over real pipes, from the test project. -->
+    <InternalsVisibleTo Include="PcTuner.Tests" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ApplicationIcon>..\PcTuner.App\PcTuner.ico</ApplicationIcon>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The collector must stay small: workstation GC without background threads, and no culture data. -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>
