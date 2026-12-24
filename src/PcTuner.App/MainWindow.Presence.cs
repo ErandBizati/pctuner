@@ -12,9 +12,10 @@ namespace PcTuner.App;
 /// all: readings are kept (the newest one, and the history lines) and shown the moment it can be seen again.
 ///
 /// Being wrong must be harmless, so every doubt counts as "seen": a window above this one hides it only if
-/// it is an ordinary opaque one (not layered, not click-through, not composed by its own app, not cut to a
-/// shape, not cloaked, not this app's own). A see-through terminal over the dashboard therefore hides
-/// nothing, and the dashboard goes on drawing behind it.
+/// it is an ordinary opaque one (not layered, not click-through, not cut to a shape, not cloaked, not this
+/// app's own, and not composed by its own app unless it is a browser's frame: see
+/// <see cref="Occlusion.Hides"/>). A see-through terminal over the dashboard therefore hides nothing, and
+/// the dashboard goes on drawing behind it.
 ///
 /// Battery power and a remote session are looked at here too: they do not hide the window, but both make
 /// every frame dear, so animation is off while they last (see <see cref="Motion.Sparing"/>).
@@ -109,12 +110,13 @@ public partial class MainWindow
         try
         {
             int looked = 0;
+            char[] name = new char[64];
             // From this window up to the top of the pile: only what is above it can hide it.
             for (IntPtr other = GetWindow(window, 3); other != 0 && looked++ < 4000; other = GetWindow(other, 3))
             {
                 if (!IsWindowVisible(other) || IsIconic(other)) continue;
-                const long Layered = 0x80000, ClickThrough = 0x20, SelfComposed = 0x200000;
-                if (((long)GetWindowLongPtr(other, -20) & (Layered | ClickThrough | SelfComposed)) != 0) continue;
+                int length = GetClassName(other, name, name.Length);
+                if (!Occlusion.Hides((long)GetWindowLongPtr(other, -20), new string(name, 0, Math.Max(0, length)))) continue;
                 _ = GetWindowThreadProcessId(other, out uint owner);
                 if (owner == (uint)Environment.ProcessId || Cloaked(other)) continue;
                 if (shape == 0) shape = CreateRectRgn(0, 0, 0, 0);
@@ -144,6 +146,9 @@ public partial class MainWindow
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr window, uint which);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetClassNameW")]
+    private static extern int GetClassName(IntPtr window, [Out] char[] name, int capacity);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

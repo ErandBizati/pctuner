@@ -146,6 +146,12 @@ public class FramePacingTests
     [Fact]
     public void A_window_is_covered_only_when_no_pixel_shows()
     {
+        Assert.True(Occlusion.Hides(0x100, "TaskManagerWindow"));
+        Assert.True(Occlusion.Hides(0x200100, "Chrome_WidgetWin_1"));              // a browser, or an Electron app
+        Assert.False(Occlusion.Hides(0x280100, "Chrome_WidgetWin_1"));             // the same, layered: may be see-through
+        Assert.False(Occlusion.Hides(0x200100, "CASCADIA_HOSTING_WINDOW_CLASS"));  // composed by its app: cannot tell
+        Assert.False(Occlusion.Hides(0x8080080, "CEF-OSC-WIDGET"));                // an overlay
+        Assert.False(Occlusion.Hides(0x20, "Anything"));
         Assert.False(Occlusion.Covered(Window, []));
         Assert.True(Occlusion.Covered(Window, [new Box(0, 0, 1920, 1080)]));
         Assert.True(Occlusion.Covered(Window, [Window]));

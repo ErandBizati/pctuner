@@ -23,8 +23,10 @@ remote session. And while nobody can see the window nothing is drawn at all, not
 reading: when it is minimised, completely covered by other windows, on another virtual desktop, when the
 display is off or the session locked. Readings are still taken and the history lines stay complete; the
 newest reading is shown the moment the window can be seen again (within a second). The window looks for
-itself once with every reading (`MainWindow.Presence.cs`). Only ordinary opaque windows count as covering
-it: a see-through or click-through one, or one an app composes itself, hides nothing, so the dashboard
+itself once with every reading (`MainWindow.Presence.cs`). Only windows known to be opaque count as covering
+it: ordinary ones, and the frames of Chrome, Edge and apps built with Electron. A see-through or
+click-through window hides nothing, and neither does one that another kind of app composes itself (Windows
+Terminal and other WinUI apps, for example), because nothing says whether it is see-through; the dashboard
 goes on drawing behind those.
 
 ## The Cockpit's pace
@@ -36,7 +38,7 @@ rule in one place (`FramePacing.cs`), set in Customize under MOVEMENT, "How smoo
 | Pace | In the focused window | In the background | While you turn or zoom it |
 |---|---|---|---|
 | Calm (default) | 16 pictures a second | 8 | as fast as the display |
-| Full | as fast as the display (60, or 72 on a 144 Hz display) | 32 | as fast as the display |
+| Full | as fast as the display (60; about 60 measured on a 144 Hz display too) | 32 | as fast as the display |
 | Still | one finished picture per reading | the same | as fast as the display |
 
 "In the background" applies only when something is allowed to move there: "Fans and wires move" set to

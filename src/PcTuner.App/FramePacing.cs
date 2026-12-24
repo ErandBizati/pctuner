@@ -17,7 +17,7 @@ public readonly record struct SceneMoment(
 
 /// <summary>
 /// How many pictures of the exploded drawing are made in a second. A picture costs the same whatever changed
-/// in it (measured: 0.12 to 0.17% of an RTX 2070 SUPER's 3D engine and about 0.03% of a 16-thread processor
+/// in it (measured: 0.12 to 0.2% of an RTX 2070 SUPER's 3D engine and about 0.03% of a 16-thread processor
 /// each, per monitor the window touches), so the number of pictures is the whole cost, and this is where it
 /// is decided:
 ///
@@ -88,6 +88,20 @@ public static class FramePacing
 /// <summary>Whether other windows hide this one completely. Plain rectangles, so it can be checked without a desktop.</summary>
 public static class Occlusion
 {
+    /// <summary>
+    /// Whether a window with these extended styles and this window class hides what is behind it, as far as
+    /// can be told from outside. Layered and click-through windows never count. One that an app composes
+    /// itself (no redirection bitmap) may be see-through, and nothing says so, so it counts only when it is a
+    /// browser's or a browser-built app's own frame (Chrome, Edge, and everything made with Electron), which
+    /// is what most often lies over a dashboard left open and is opaque unless it is layered as well.
+    /// </summary>
+    public static bool Hides(long extendedStyle, string windowClass)
+    {
+        const long Layered = 0x80000, ClickThrough = 0x20, SelfComposed = 0x200000;
+        if ((extendedStyle & (Layered | ClickThrough)) != 0) return false;
+        return (extendedStyle & SelfComposed) == 0 || windowClass.StartsWith("Chrome_WidgetWin_", StringComparison.Ordinal);
+    }
+
     /// <summary>A rectangle in screen pixels: left, top, right, bottom.</summary>
     public readonly record struct Box(int Left, int Top, int Right, int Bottom)
     {

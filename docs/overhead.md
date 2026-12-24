@@ -61,7 +61,14 @@ What these numbers do and do not say:
 
 - **The "before" figures for the focused rows were measured with fans Always**, which ran the same loop as a
   focused window did. A run meant to measure the old default while focused lost the focus as measuring
-  began and is not used.
+  began and is not used. "Before" rows of the reported case used a window placed where a maximized one
+  stands, and the look of the reported case (liquid cooler, three-fan card); the "after" default rows use
+  the default look. A picture costs the same either way, to within what one run can show.
+- **Covered was measured under one plain opaque window.** Which windows count as covering is in
+  [motion.md](motion.md#motion); behind a see-through one, or a WinUI app's, PcTuner goes on drawing.
+- **Maximizing one row short was tried on four monitors of the same size and scale.** Monitors of mixed
+  sizes or scaling were not available. Where it does not hold, the window touches its neighbours again and
+  costs as before; the layout follows the real overhang either way.
 - **The floor.** With the defaults and the Cockpit in the focused window the cost is about 3% of the graphics
   card, at or just over the 3% aimed for; it is under 2% in the background with fans Always, 0.3% in the
   background with the defaults, and nothing when the window cannot be seen. Going lower while fans still turn
