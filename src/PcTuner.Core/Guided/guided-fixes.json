@@ -191,6 +191,109 @@
         }
       ],
       "ifNothingHelped": "Background apps still take a share. If they are doing something you asked for (recording, a download, a call), that is their normal cost."
+    },
+    {
+      "id": "graphics-busy-at-idle",
+      "title": "Find what keeps the graphics card busy",
+      "findings": [ "gpu-busy-idle" ],
+      "intro": "The graphics card is in use while no game is running. That is not a fault: something is drawing. The steps go through the usual ones; skip any that is not in the list. After each step PcTuner reads again how much of the card programs other than the window in front are using, which takes about fifteen seconds.",
+      "check": "graphics-idle",
+      "steps": [
+        {
+          "id": "see-who",
+          "title": "See who is using the card",
+          "do": "In the Cockpit, click the graphics card. The panel lists each program with its share, the engine it is using and what PcTuner knows about it. Keep it open while you go through the steps below.",
+          "pointsTo": "Looking at the list was enough: the use had already gone."
+        },
+        {
+          "id": "pause-wallpaper",
+          "title": "If an animated wallpaper is in the list, set it to pause",
+          "do": "Open the wallpaper program's own settings (usually from its icon by the clock) and set it to pause or stop when another program is in front or full-screen. Most have this under performance or playback.",
+          "pointsTo": "The animated wallpaper is what keeps the card busy on a quiet desktop. Its pause setting is the cure; a lower frame rate or quality for the wallpaper also lowers it."
+        },
+        {
+          "id": "pctuner-drawing",
+          "title": "If PcTuner is in the list, give its drawing a rest",
+          "do": "Switch PcTuner to the Details view, or minimise its window while you do not need it. Its fans, wires and turntable can also be stilled in Customize, under Movement.",
+          "pointsTo": "PcTuner's own animated drawing was a good part of it. Less movement, another view or a minimised window keeps it down."
+        },
+        {
+          "id": "browser-tab",
+          "title": "If a browser is in the list, find the tab that is moving",
+          "do": "Look through the browser's tabs for one that is playing video or animating, and close or pause it. The browser's own task manager (Shift+Esc in most) shows which tab uses the graphics card.",
+          "pointsTo": "A browser tab keeps playing or animating in the background. The browser's setting that puts background tabs to sleep stops it happening again."
+        }
+      ],
+      "ifNothingHelped": "Some use on a quiet desktop is normal: Desktop Window Manager draws every window, and more often on a monitor with a high refresh rate. If a program you do not recognise is in the list, look it up by its name before deciding anything; PcTuner only reports what it uses."
+    },
+    {
+      "id": "processor-busy-in-background",
+      "title": "Find what keeps the processor busy",
+      "findings": [ "cpu-busy-idle" ],
+      "intro": "Programs other than the window in front are using a good part of the processor while no game is running. That is often something wanted: an update, a scan, a backup, a sync. The steps start with finding out. After each one PcTuner reads the processor again, which takes about fifteen seconds.",
+      "check": "processor-idle",
+      "steps": [
+        {
+          "id": "see-who",
+          "title": "See who is using the processor",
+          "do": "In the Cockpit, click the processor. The panel lists each program with its share, how many processes it runs as, and what PcTuner knows about it.",
+          "pointsTo": "Looking at the list was enough: the work had already finished."
+        },
+        {
+          "id": "let-it-finish",
+          "title": "If it is something you started or expect, let it finish",
+          "do": "An update, a scan, a backup, a download being unpacked or a sync is done after a while. Give it a few minutes, then check again.",
+          "pointsTo": "It was work with an end, and it ended. If it comes back at a bad time, look in that program for a schedule."
+        },
+        {
+          "id": "close-it",
+          "title": "Close the program in the usual way",
+          "do": "If it is not doing anything you asked for, close it from its own window, or from its icon by the clock (right-click, then Exit or Quit). Save anything open in it first.",
+          "pointsTo": "One program stays busy with nothing to do. Restarting it clears it for now; look for an update to it."
+        },
+        {
+          "id": "startup",
+          "title": "Stop it starting with Windows",
+          "do": "If it starts by itself and you only want it now and then, open Startup apps and switch it off there. Nothing is closed by this; it takes effect the next time you sign in.",
+          "open": "startup-apps",
+          "pointsTo": "A program you rarely use was starting with Windows and working in the background."
+        }
+      ],
+      "ifNothingHelped": "The processor is still busy in the background. Parts of Windows itself (its services, search and security) usually finish by themselves; the Record view shows whether a program keeps doing this."
+    },
+    {
+      "id": "memory-mostly-in-use",
+      "title": "Find what is holding memory",
+      "findings": [ "memory-high-idle" ],
+      "intro": "Most of the PC's memory is in use while no game is running. Windows copes by moving what is not being used to the page file, which costs time when it is wanted again. The steps free memory, least disruptive first; PcTuner reads the figure again after each.",
+      "check": "memory-idle",
+      "steps": [
+        {
+          "id": "see-who",
+          "title": "See what holds it",
+          "do": "In the Cockpit, click a memory module, or open the Memory view. Both list the programs by what they hold, each with its number of processes.",
+          "pointsTo": "Looking at the list was enough: memory had already been given back."
+        },
+        {
+          "id": "browser-tabs",
+          "title": "Close browser tabs you are not using",
+          "do": "Each tab and extension is a process of its own. Close the tabs you do not need, or turn on the browser's memory saver, which unloads tabs you have not looked at for a while.",
+          "pointsTo": "Open browser tabs were holding it. The browser's memory saver setting keeps that in check."
+        },
+        {
+          "id": "close-programs",
+          "title": "Close the programs you are not using",
+          "do": "Close the ones near the top of the list that you do not need right now, from their own windows. Save anything open in them first.",
+          "pointsTo": "Programs left open were holding it."
+        },
+        {
+          "id": "restart-grower",
+          "title": "Restart a program that keeps growing",
+          "do": "If the Memory view marks a program as growing while you are not doing more in it, close that one and open it again: restarting it releases everything it held.",
+          "pointsTo": "One program's memory keeps growing. Look for an update to it; until then, restarting it now and then keeps it in check."
+        }
+      ],
+      "ifNothingHelped": "Memory is still mostly in use with only what you need open. Then the PC has less memory than this work uses; the Setup view shows how many memory slots are filled."
     }
   ]
 }

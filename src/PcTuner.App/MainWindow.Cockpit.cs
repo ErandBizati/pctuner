@@ -65,6 +65,7 @@ public partial class MainWindow
         ProgramsCard.SizeChanged += (_, _) => LeaveRoom();
         MakeViewButtons();
         MakeScene();
+        MakeInspectorScroll();
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control)
@@ -199,6 +200,8 @@ public partial class MainWindow
         _inspectorFigure = _inspectorStatus = null;
         _inspectorFacts = _inspectorActions = null;
         _inspectorSpikes = null;
+        _why = null;
+        _inspectorScroll?.ScrollToTop();
         if (_selected is not { } tag)
         {
             ShowInspector();
@@ -233,6 +236,8 @@ public partial class MainWindow
 
         _inspectorFacts = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         InspectorBody.Children.Add(_inspectorFacts);
+        // For a part that has users: what is using it, why, and what can be done (MainWindow.Why.cs).
+        if (!program) AddWhy(tag);
 
         _inspectorChart = new SeriesChart { Height = 64, Detailed = false, Margin = new Thickness(0, 8, 0, 0) };
         InspectorBody.Children.Add(_inspectorChart);
@@ -283,6 +288,7 @@ public partial class MainWindow
             double? now = MetricCatalog.TryParse(tag, out var metric) ? metric.Read(s) : info?.Latest;
             _inspectorFigure.Text = info is not null && now is { } v && double.IsFinite(v) ? SeriesChart.Say(v, info.Unit) : "";
             if (force) MetricActions(tag);
+            RefreshWhy(s);
         }
 
         if (force || ++_inspectorAsked % 3 == 0) _ = FillInspectorChart(tag, program ? [$"app:{name}:cpu", $"app:{name}:private"] : [tag]);

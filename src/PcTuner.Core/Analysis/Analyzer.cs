@@ -9,6 +9,7 @@ public sealed class Analyzer(RuleSettings settings, IEnvironmentProbe probe)
     private readonly WorkloadDetector _detector = new(settings);
     private readonly RuleEngine _engine = new(settings);
     private readonly TrendTracker _trends = new(settings);
+    private readonly IdleWatch _idle = new(settings);
     private readonly List<Snapshot> _window = [];
     private readonly EnvironmentFacts _facts = new();
     private int _sample;
@@ -57,7 +58,8 @@ public sealed class Analyzer(RuleSettings settings, IEnvironmentProbe probe)
         _facts.Sound = Sound;
         snapshot.WatchedMinutes = _trends.WatchedMinutes;
         snapshot.WatchNeededMinutes = _trends.NeededMinutes;
-        var findings = _engine.Evaluate(new RuleContext(_window, settings, _facts, _trends.Report));
+        _idle.Observe(snapshot);
+        var findings = _engine.Evaluate(new RuleContext(_window, settings, _facts, _trends.Report, _idle.Report));
         // Setup facts change every ten minutes at most, so they need none of the engine's steadying.
         if (Machine is { } machine) findings.AddRange(PcTuner.Core.Machine.MachineRules.FromMachine(machine, snapshot.Workload));
         snapshot.Findings = [.. findings.OrderByDescending(f => f.Severity)];

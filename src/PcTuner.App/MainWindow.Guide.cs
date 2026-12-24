@@ -188,6 +188,8 @@ public partial class MainWindow
     {
         FindingId = guide.FindingId, Findings = _latest?.Findings ?? [], Now = Now(), StepAt = guide.StepAt,
         SoundProblems = _sound?.Problems ?? [],
+        Use = _latest?.Use,
+        MemoryInUsePercent = _latest is { Memory.TotalBytes: > 0 } sample ? 100.0 * (sample.Memory.TotalBytes - sample.Memory.AvailableBytes) / sample.Memory.TotalBytes : null,
         // Readings come once a second. With none for this long, a finding that is "not in the list" proves nothing.
         Live = _latest is { } newest && (Now() - newest.Time).Duration() < FeedIsOldAfter,
     };
@@ -218,6 +220,15 @@ public partial class MainWindow
             },
             "power-plan" => input with { Plan = first ? PowerPlan.PowerSaver : PowerPlan.Balanced },
             "refresh-rate" => input with { Displays = [new DisplayMode(1, 2560, 1440, first ? 60 : 144, 144)] },
+            // The script's wallpaper never pauses, so the walk pretends: once that step is done, its share is gone.
+            "graphics-idle" when !first && guide.CurrentStep is { Id: "pause-wallpaper" or "pctuner-drawing" or "browser-tab" } && input.Use is { } use => input with
+            {
+                Use = new Core.Why.UseInfo
+                {
+                    Foreground = use.Foreground, GpuEngines = [.. use.GpuEngines.Select((e, k) => Math.Max(0, e - Core.Why.GpuEngines.At(use.Programs.Find(p => p.Name == "wallpaper64.exe")?.Engines, k)))],
+                    Programs = [.. use.Programs.Where(p => p.Name != "wallpaper64.exe")],
+                },
+            },
             _ => input,
         };
     }

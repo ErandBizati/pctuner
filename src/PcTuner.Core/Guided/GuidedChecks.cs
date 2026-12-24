@@ -65,6 +65,14 @@ public sealed record CheckInput
     /// lost it). The list of findings is then old or empty, and a finding missing from it proves nothing.
     /// </summary>
     public bool Live { get; init; } = true;
+    /// <summary>Who is using the processor and the graphics card, from the newest sample; null when it did not say.</summary>
+    public Why.UseInfo? Use { get; init; }
+    /// <summary>RAM in use, in percent, from the newest sample; null when unknown.</summary>
+    public double? MemoryInUsePercent { get; init; }
+    // The levels the "busy with nothing demanding running" findings are raised at (the defaults of rules.json).
+    public double IdleGpuPercent { get; init; } = 30;
+    public double IdleCpuPercent { get; init; } = 25;
+    public double IdleMemoryPercent { get; init; } = 85;
 
     public double SecondsSinceStep => StepAt is { } at ? Math.Max(0, (Now - at).TotalSeconds) : double.MaxValue;
 }
@@ -82,6 +90,8 @@ public static class GuidedChecks
     public const int FindingSettleSeconds = 20;
     /// <summary>How long a device must stay connected before "it stopped dropping out" can be said.</summary>
     public const int SteadySeconds = 120;
+    /// <summary>The totals by program are steadied over a few seconds; a change shows in full after about this long.</summary>
+    public const int UseSettleSeconds = 15;
 
     public static IReadOnlyDictionary<string, Func<CheckInput, CheckResult>> All { get; } = new Dictionary<string, Func<CheckInput, CheckResult>>
     {
@@ -90,6 +100,9 @@ public static class GuidedChecks
         ["no-new-drop"] = NoNewDrop,
         ["power-plan"] = PowerPlanCheck,
         ["refresh-rate"] = RefreshRate,
+        ["graphics-idle"] = GraphicsIdle,
+        ["processor-idle"] = ProcessorIdle,
+        ["memory-idle"] = MemoryIdle,
     };
 
     public static IReadOnlyCollection<string> Ids => (IReadOnlyCollection<string>)All.Keys;
@@ -111,6 +124,57 @@ public static class GuidedChecks
         return c.StepAt is not null && wait > 0
             ? new CheckResult(Verdict.CannotTellYet, $"PcTuner needs about {wait} more seconds of readings to tell.", wait)
             : new CheckResult(Verdict.StillHappening, "PcTuner still measures it.");
+    }
+
+    /// <summary>
+    /// The graphics card with nothing demanding running: what programs other than the window in front use
+    /// now, against the level the finding is raised at. Read from the newest sample, so it answers within
+    /// seconds of a step and does not wait for the finding itself to clear.
+    /// </summary>
+    public static CheckResult GraphicsIdle(CheckInput c)
+    {
+        if (!c.Live) return NoReadings;
+        if (c.Use is not { } use) return FindingCleared(c);
+        if (Settling(c) is { } wait) return wait;
+        var card = Why.IdleUse.OfGraphics(use);
+        if (card.Background < c.IdleGpuPercent * IdleWatch.ClearRatio)
+            return new CheckResult(Verdict.Fixed, $"{Why.IdleUse.Counted(use)} now use {card.Background:0}% of the card's busiest engine. PcTuner flags it from {c.IdleGpuPercent:0}% up.");
+        string engine = Why.GpuEngines.Words((Why.GpuEngineKind)card.Kind);
+        var top = Why.IdleUse.OnEngine(use, card.Kind).FirstOrDefault(u => !Why.IdleUse.IsFront(use, u.Program.Name));
+        string most = top.Program is null ? "" : $" The most is {Why.WhyCatalog.Default.ShortLabel(top.Program.Name)} at {top.Percent:0}%.";
+        return new CheckResult(Verdict.StillHappening, $"{Why.IdleUse.Counted(use)} still use {card.Background:0}% of the card's {engine}.{most}");
+    }
+
+    /// <summary>The same for the processor.</summary>
+    public static CheckResult ProcessorIdle(CheckInput c)
+    {
+        if (!c.Live) return NoReadings;
+        if (c.Use is not { } use) return FindingCleared(c);
+        if (Settling(c) is { } wait) return wait;
+        double background = Why.IdleUse.OfProcessor(use).Background;
+        if (background < c.IdleCpuPercent * IdleWatch.ClearRatio)
+            return new CheckResult(Verdict.Fixed, $"{Why.IdleUse.Counted(use)} now use {background:0}% of the processor. PcTuner flags it from {c.IdleCpuPercent:0}% up.");
+        var top = Why.IdleUse.OnProcessor(use).FirstOrDefault(p => !Why.IdleUse.IsFront(use, p.Name));
+        string most = top is null ? "" : $" The most is {Why.WhyCatalog.Default.ShortLabel(top.Name)} at {top.Cpu:0}%.";
+        return new CheckResult(Verdict.StillHappening, $"{Why.IdleUse.Counted(use)} still use {background:0}% of the processor.{most}");
+    }
+
+    /// <summary>RAM in use against the level the finding is raised at.</summary>
+    public static CheckResult MemoryIdle(CheckInput c)
+    {
+        if (!c.Live) return NoReadings;
+        if (c.MemoryInUsePercent is not { } used) return FindingCleared(c);
+        return used < c.IdleMemoryPercent * IdleWatch.ClearRatio
+            ? new CheckResult(Verdict.Fixed, $"{used:0}% of RAM is in use now. PcTuner flags it from {c.IdleMemoryPercent:0}% up.")
+            : new CheckResult(Verdict.StillHappening, $"{used:0}% of RAM is still in use.");
+    }
+
+    private static CheckResult? Settling(CheckInput c)
+    {
+        int wait = (int)Math.Ceiling(UseSettleSeconds - c.SecondsSinceStep);
+        return c.StepAt is not null && wait > 0
+            ? new CheckResult(Verdict.CannotTellYet, $"PcTuner needs about {wait} more seconds of readings to tell.", wait)
+            : null;
     }
 
     public static CheckResult PowerPlanCheck(CheckInput c) => c.Plan switch

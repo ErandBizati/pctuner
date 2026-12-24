@@ -10,6 +10,7 @@
   <ItemGroup>
     <!-- The step-by-step fixes: data, so that adding one needs no code. See docs/guided-fixes.md. -->
     <EmbeddedResource Include="Guided\guided-fixes.json" LogicalName="PcTuner.Core.Guided.guided-fixes.json" />
+    <EmbeddedResource Include="Why\why-catalog.json" LogicalName="PcTuner.Core.Why.why-catalog.json" />
   </ItemGroup>
 
 </Project>

@@ -22,6 +22,10 @@ public static class Rules
         ("power-saver", PowerSaver),
         ("background-cpu", BackgroundCpu),
         ("background-gpu", BackgroundGpu),
+        // Busy with nothing demanding running: who is using the part, from the collector's totals by program.
+        (IdleRules.GraphicsId, IdleRules.GraphicsBusy),
+        (IdleRules.ProcessorId, IdleRules.ProcessorBusy),
+        (IdleRules.MemoryId, IdleRules.MemoryHigh),
         ("disk-saturated", DiskSaturated),
         ("gpu-saturated", GpuSaturated),
         ("app-on-hard-disk", AppOnHardDisk),
