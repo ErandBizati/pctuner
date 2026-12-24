@@ -17,12 +17,25 @@ under "Unreleased". Dates are when the work was done.
 - **How smoothly** (Customize, MOVEMENT): Calm, the default, draws 16 pictures a second and 8 in the
   background; Full draws as fast as the display; Still one picture per reading. Turning and zooming stay
   smooth at every pace. See [docs/motion.md](docs/motion.md#the-cockpits-pace).
-- **Nothing is drawn while nobody can see the window**: minimised, completely covered, on another virtual
-  desktop, display off, session locked. On battery power and in a remote session animations are off.
+- **Nothing is drawn while nobody can see the window**: minimised, on another virtual desktop, display off,
+  session locked. On battery power and in a remote session animations are off. A window that other windows
+  seem to cover completely still shows one reading in five, because covered is worked out from the other
+  windows' outlines and cannot be proved; the pointer or the keyboard used inside the window always counts
+  as seen; and while hidden the window looks again every two seconds, readings or no readings.
 - **A maximized PcTuner stops one row of pixels short of the taskbar**, which keeps it on one monitor.
 - **The footer shows the window's own share** of the processor and the graphics card beside the collector's.
-- Not checked on a real case: display off, lock, another desktop, battery, a remote session. Whether Calm
-  looks calm has not been judged by a person.
+  It is the same figure as PcTuner's row in the graphics card's and the processor's panels: one pass over
+  the processes, steadied over the same few seconds.
+- **Saving waits out a file that is held for a moment.** A scanner or the search indexer opening one of
+  PcTuner's files just as it is replaced made the save fail at once; it is now tried for about a third of a
+  second first.
+- **Measured again with the "what is using it" panels in the same build** (live data, 20 seconds each):
+  2.8% of the card focused at Calm, 0.2% with another window focused, 1.3% in the background with fans
+  Always, 0.05% covered. The collector's time per sample is unchanged against the build before both changes:
+  medians of 14.3 to 14.6 ms before and 14.4 to 16.6 ms after over three alternating runs of `--dump 30`.
+- Not checked on a real case: display off, lock, another desktop, battery, a remote session, and the
+  pointer overruling a wrong "covered". Whether Calm looks calm has not been judged by a person.
+
 ### 24 December 2026: what is using it, and why
 
 - **What is using it, why, and what you can do.** Clicking the processor, the graphics card or the memory
@@ -33,8 +46,11 @@ under "Unreleased". Dates are when the work was done.
   driver's own load figure is shown as a separate count. Memory says what is in use, what is only cached
   and what is free. See [docs/why-panels.md](docs/why-panels.md).
 - **Busy with nothing demanding running.** Three new findings name who is using the graphics card, the
-  processor or memory when no game is running, each with a step-by-step fix you perform yourself. Use by
-  the window in front is not counted, unless that window is PcTuner's own. Levels are in `rules.json`.
+  processor or memory when no game is detected, each with a step-by-step fix you perform yourself. Use by
+  the window in front is not counted, unless that window is PcTuner's own, and then the finding says how
+  much PcTuner's own share is. Levels are in `rules.json`.
+- **PcTuner's own window is a suggestion only when its share is notable** (5% of the card or more, which
+  the default pace does not reach). It then points at the setting: Customize, MOVEMENT, "How smoothly".
 - **The words are data.** The "why" lines and suggestions live in `why-catalog.json`; a test refuses
   judging words and advice to end processes or edit the registry. A program that is not on the list gets a
   plain line that says so.

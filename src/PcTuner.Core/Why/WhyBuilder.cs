@@ -92,7 +92,7 @@ public static class WhyBuilder
             var detail = new List<string> { GpuEngines.Short((GpuEngineKind)kind) };
             for (int k = 0; k < GpuEngines.Kinds; k++)
                 if (k != kind && GpuEngines.At(p.Engines, k) >= 1) detail.Add($"{GpuEngines.Short((GpuEngineKind)k)} {N(p.Engines![k])}%");
-            if (p.Processes > 1) detail.Add($"{p.Processes} processes");
+            if (p.Processes > 1) detail.Add(Several(p, context, own => own.GpuPercent));
             if (Minute(use) && Math.Abs(p.GpuMinute - percent) >= 2) detail.Add($"last minute {N(p.GpuMinute)}%");
             if (p.VramBytes >= 64 * Mb) detail.Add($"{Bytes(p.VramBytes)} of the card's memory");
             return new WhyUser(p.Name, context.Catalog.Label(p.Name), percent, percent / scale, $"{N(percent)}%", string.Join("  ·  ", detail), Tags(p.Name, s, use, context));
@@ -194,7 +194,7 @@ public static class WhyBuilder
         var users = ranked.ConvertAll(p =>
         {
             var detail = new List<string>();
-            if (p.Processes > 1) detail.Add($"{p.Processes} processes");
+            if (p.Processes > 1) detail.Add(Several(p, context, own => own.CpuPercent));
             if (Minute(use) && Math.Abs(p.CpuMinute - p.Cpu) >= 1) detail.Add($"last minute {N1(p.CpuMinute)}%");
             return new WhyUser(p.Name, context.Catalog.Label(p.Name), p.Cpu, p.Cpu / scale, $"{N1(p.Cpu)}%", string.Join("  ·  ", detail), Tags(p.Name, s, use, context));
         });
@@ -341,6 +341,15 @@ public static class WhyBuilder
             Suggestions = Ranked(suggestions, context),
         };
     }
+
+    /// <summary>
+    /// "34 processes"; for PcTuner's own windows, when more than one is open, how many and how much of the
+    /// figure is the one being looked at, which is what its footer shows.
+    /// </summary>
+    private static string Several(ProgramShare p, WhyContext context, Func<OwnWindow, double> figure) =>
+        context.Own is { } own && p.Name.Equals(SelfInfo.DashboardName, StringComparison.OrdinalIgnoreCase)
+            ? $"{p.Processes} PcTuner windows added up; this one is {N1(figure(own))}%"
+            : $"{p.Processes} processes";
 
     // --- words from the catalog ---
 

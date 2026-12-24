@@ -427,6 +427,9 @@ public class WhyTests
         var s = Scenario.Snap(processes: []);
         s.Use = both;
         Assert.Contains("2 processes", WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext()).Users.Single().Detail);
+        // The window that is asked says how much of the row is its own: the figure in its footer.
+        var mine = new WhyContext { Own = two.Windows.Single(w => w.Pid == 9) };
+        Assert.Contains("2 PcTuner windows added up; this one is 2.0%", WhyBuilder.Build(WhyPart.Graphics, s, mine).Users.Single().Detail);
 
         // A window that has closed is gone from the list, and its process id starts afresh if used again.
         two.Observe([P(2, "PcTuner.App.exe", d3: 3)], 15, 2, 1);

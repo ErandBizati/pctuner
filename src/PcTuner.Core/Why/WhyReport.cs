@@ -28,6 +28,12 @@ public sealed record WhyContext
     public IReadOnlyDictionary<string, string> OnRecord { get; init; } = new Dictionary<string, string>();
     /// <summary>The logical processor that was clicked, or -1 for the processor as a whole.</summary>
     public int Core { get; init; } = -1;
+    /// <summary>
+    /// The dashboard window the report is made for, as the collector reports it (<see cref="SelfInfo.Windows"/>);
+    /// null when it does not. With several PcTuner windows open their row is all of them added up, and this
+    /// is what says how much of it is the one being looked at.
+    /// </summary>
+    public OwnWindow? Own { get; init; }
     /// <summary>The graphics card that was clicked, as its place in <see cref="Snapshot.Gpus"/>; -1 for the main one.</summary>
     public int Card { get; init; } = -1;
 }

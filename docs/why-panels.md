@@ -8,8 +8,9 @@ and the recent spikes that were there before follow underneath.
 
 ![The graphics card's panel on a quiet desktop (demo data)](why-gpu.png)
 
-The pictures on this page are demo data (`--demo --demo-idle`): a quiet desktop where an animated wallpaper,
-PcTuner's own drawing and the desktop compositor keep the graphics card busy.
+The pictures on this page are demo data (`--demo --demo-idle`): a quiet desktop where an animated wallpaper
+and the desktop compositor keep the graphics card busy, with PcTuner's own window, at its default pace, a
+small third.
 
 ## What each part shows
 
@@ -131,7 +132,11 @@ Three findings use the same figures (levels in `rules.json`):
 Each names the top users with their shares and what they add up to. Use by the window in front is not
 counted: watching a video in the browser you are looking at is your own doing. PcTuner's own window is
 the exception: when it is the one in front, its share is counted with the rest, because looking at
-PcTuner is how you ask the question. A finding is held for a
+PcTuner is how you ask the question, and the finding says how much that share is ("its own 3% is counted
+with the rest"). At its default pace the Cockpit is a few percent of the card, far from the level, so it
+is the other programs that raise the finding. "No game" means none was detected: a game PcTuner does not
+recognise, a video call or a recording in a window that is not in front is named like any other program,
+and the finding says that this counts and is expected if it is yours. A finding is held for a
 minute before it appears and goes only after the level has been clearly lower (below 80% of the level) for
 20 seconds, so a figure hovering at the level does not make it come and go. Each has a guided fix:
 `graphics-busy-at-idle`, `processor-busy-in-background` and `memory-mostly-in-use`.
@@ -185,8 +190,25 @@ their refresh rates (empty when they could not be read).
 - Every evidence line says what it rests on; every suggestion says what to expect.
 - Only known placeholders, parts, engines, pages and guided fixes.
 
+## PcTuner's own row
+
+PcTuner's window is listed like any program ("PcTuner (this window)"), and its row is the same figure as
+"this window" in the footer: the collector works both out in one pass over the processes and steadies
+them over the same five seconds. The row rounds to a whole percent and the footer shows one decimal. With
+two PcTuner windows open the row is the two added together, and its small print says so and gives this
+window's part ("2 PcTuner windows added up; this one is 2.9%"), which is the footer's figure.
+
+A suggestion about it ("PcTuner's own drawing is using 7.4% …") is made only from 5% of the card up. The
+default pace, Calm, measured about 3% on the development PC, so it normally does not appear; at the Full
+pace, or with the window lying across two monitors, it does, and points at Customize, MOVEMENT, "How
+smoothly".
+
 ## Limits
 
+- **Programs are told apart by file name.** Two different programs whose files have the same name
+  (`launcher.exe`, `update.exe`) are added together as one.
+- **A share is never shown above 100%.** With two graphics cards, or several engines of one kind, the
+  counters of one program can add up to more; the figure is held at 100.
 - **Engine counters only.** A program's graphics share is what Windows' engine counters attribute to it.
   Work the driver does that Windows ties to no process is shown as not attributed, not guessed at.
 - **Some use is never attributed.** Processor time in drivers, and whatever the totals show beyond the

@@ -121,7 +121,11 @@ public partial class MainWindow
         if (_why is null) return;
         var onRecord = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var offender in _ledger?.Offenders ?? []) onRecord.TryAdd(offender.Program, offender.Summary);
-        var report = WhyBuilder.Build(_whyPart, s, new WhyContext { Displays = _displays, OnRecord = onRecord, Core = _whyCore, Card = _whyCard });
+        var report = WhyBuilder.Build(_whyPart, s, new WhyContext
+        {
+            Displays = _displays, OnRecord = onRecord, Core = _whyCore, Card = _whyCard,
+            Own = s.Self.Windows?.Find(w => w.Pid == Environment.ProcessId),
+        });
 
         _whyHeadline!.Text = report.Headline;
         _whyHeadline.Visibility = Shown(report.Headline.Length > 0);

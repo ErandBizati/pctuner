@@ -20,14 +20,23 @@ When animations play is a setting (the gear at the top right), saved in `%LOCALA
 
 Whatever is chosen, animations are off when Windows' animation effects are off, on battery power and in a
 remote session. And while nobody can see the window nothing is drawn at all, not even one picture per
-reading: when it is minimised, completely covered by other windows, on another virtual desktop, when the
-display is off or the session locked. Readings are still taken and the history lines stay complete; the
-newest reading is shown the moment the window can be seen again (within a second). The window looks for
-itself once with every reading (`MainWindow.Presence.cs`). Only windows known to be opaque count as covering
-it: ordinary ones, and the frames of Chrome, Edge and apps built with Electron. A see-through or
-click-through window hides nothing, and neither does one that another kind of app composes itself (Windows
-Terminal and other WinUI apps, for example), because nothing says whether it is see-through; the dashboard
-goes on drawing behind those.
+reading: when it is minimised, on another virtual desktop, when the display is off or the session locked.
+Readings are still taken and the history lines stay complete; the newest reading is shown the moment the
+window can be seen again (within a second). The window looks for itself once with every reading, and every
+two seconds while it is hidden (`MainWindow.Presence.cs`; the rule is `Presence` in `FramePacing.cs`).
+
+A window completely covered by other windows is treated nearly the same: nothing moves, and one reading in
+five is shown. Covered is worked out from the outlines and styles of the windows above, and a window can
+be see-through without saying so, so it is never taken as proof: if PcTuner is wrong about it, the picture
+is at most five seconds old. Only windows known to be opaque count as covering it: ordinary ones, and the
+frames of Chrome, Edge and apps built with Electron. A see-through or click-through window hides nothing,
+and neither does one that another kind of app composes itself (Windows Terminal and other WinUI apps, for
+example), because nothing says whether it is see-through; the dashboard goes on drawing behind those.
+
+Two more things keep a window someone is looking at from standing still. The pointer or the keyboard used
+inside the window means it is seen, whatever Windows or the outlines said, and a "display off" or "locked"
+that was never taken back is forgotten at that moment. And in a remote session the display that is off is
+the one on the desk, not the one being looked at, so it is not counted.
 
 ## The Cockpit's pace
 

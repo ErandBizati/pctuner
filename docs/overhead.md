@@ -2,7 +2,9 @@
 
 What PcTuner itself costs, measured. The dashboard's footer shows it live: the collector's processor share,
 memory and time per sample, and the window's own share of the processor and the graphics card (read by the
-collector with the same Windows counters it uses for every other process; left out in the demo).
+collector with the same Windows counters it uses for every other process, and steadied over five seconds
+like the figures in the "what is using it" panels, so it is the same number as PcTuner's row there; left
+out in the demo).
 
 [Back to the documentation index](README.md) · [Project README](../README.md)
 
@@ -49,6 +51,7 @@ area does not: Windows adds the border back).
 | Default settings, another window focused (one picture per reading) | 0.2% | 0.5% | one per reading | 0.3% | 0.7% | one per reading |
 | Fans Always, 1600 x 900 across two monitors, another window focused | 17.6% | 4.6% | 66 | 2.9% | 1.3% | 8 |
 | Fans Always, completely covered by another window | 8.5% | 2.9% | 64 | 0.0% | 0.04% | 0 |
+| Covered, as it is now: one reading in five is still shown (see below) | | | | 0.05% | not measured | one per five readings |
 | Minimised | 0.0% | 0.05% | 0 | 0.0% | 0.04% | 0 |
 
 The other pages (Details, Explore, Watch, Memory, Storage, Health, History, Record, Setup) with another
@@ -66,12 +69,22 @@ What these numbers do and do not say:
   the default look. A picture costs the same either way, to within what one run can show.
 - **Covered was measured under one plain opaque window.** Which windows count as covering is in
   [motion.md](motion.md#motion); behind a see-through one, or a WinUI app's, PcTuner goes on drawing.
+- **A covered window is no longer quite free.** Covered cannot be proved from outside, so one reading in
+  five is shown all the same, and a stale picture is at most five seconds old. Measured afterwards on live
+  data under one opaque window: 0.00% between those pictures and 0.17 to 0.28% in the second that has one,
+  0.05% on average over 21 seconds. Minimised, another desktop, display off and locked still draw nothing.
+- **Measured again after the two changes were put together** (live data, 1600 x 900 inside one 60 Hz
+  monitor, default look, 20 seconds each, the owner's own PcTuner and an animated wallpaper running): 2.8%
+  focused at Calm, with the footer reading 2.7 to 2.9% at the same moments; 0.2% with another window focused
+  (one picture per reading); 1.3% with fans Always and another window focused (8 pictures a second). The
+  processor figures of that run are not used: reading the footer from outside every second cost the
+  window processor time of its own.
 - **Maximizing one row short was tried on four monitors of the same size and scale.** Monitors of mixed
   sizes or scaling were not available. Where it does not hold, the window touches its neighbours again and
   costs as before; the layout follows the real overhang either way.
 - **The floor.** With the defaults and the Cockpit in the focused window the cost is about 3% of the graphics
   card, at or just over the 3% aimed for; it is under 2% in the background with fans Always, 0.3% in the
-  background with the defaults, and nothing when the window cannot be seen. Going lower while fans still turn
+  background with the defaults, 0.05% when the window seems covered, and nothing when it is minimised. Going lower while fans still turn
   means fewer pictures or a cheaper picture. Fewer was not tried below 8. Cheaper would need the drawing
   split so that what stands still is not drawn again, which WPF's 3D does not offer short of drawing it by
   other means.
