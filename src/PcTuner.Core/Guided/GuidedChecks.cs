@@ -138,11 +138,11 @@ public static class GuidedChecks
         if (Settling(c) is { } wait) return wait;
         var card = Why.IdleUse.OfGraphics(use);
         if (card.Background < c.IdleGpuPercent * IdleWatch.ClearRatio)
-            return new CheckResult(Verdict.Fixed, $"Programs other than the window in front now use {card.Background:0}% of the card's busiest engine. PcTuner flags it from {c.IdleGpuPercent:0}% up.");
+            return new CheckResult(Verdict.Fixed, $"{Why.IdleUse.Counted(use)} now use {card.Background:0}% of the card's busiest engine. PcTuner flags it from {c.IdleGpuPercent:0}% up.");
         string engine = Why.GpuEngines.Words((Why.GpuEngineKind)card.Kind);
-        var top = Why.IdleUse.OnEngine(use, card.Kind).FirstOrDefault(u => !u.Program.Name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase));
+        var top = Why.IdleUse.OnEngine(use, card.Kind).FirstOrDefault(u => !Why.IdleUse.IsFront(use, u.Program.Name));
         string most = top.Program is null ? "" : $" The most is {Why.WhyCatalog.Default.ShortLabel(top.Program.Name)} at {top.Percent:0}%.";
-        return new CheckResult(Verdict.StillHappening, $"Programs other than the window in front still use {card.Background:0}% of the card's {engine}.{most}");
+        return new CheckResult(Verdict.StillHappening, $"{Why.IdleUse.Counted(use)} still use {card.Background:0}% of the card's {engine}.{most}");
     }
 
     /// <summary>The same for the processor.</summary>
@@ -153,10 +153,10 @@ public static class GuidedChecks
         if (Settling(c) is { } wait) return wait;
         double background = Why.IdleUse.OfProcessor(use).Background;
         if (background < c.IdleCpuPercent * IdleWatch.ClearRatio)
-            return new CheckResult(Verdict.Fixed, $"Programs other than the window in front now use {background:0}% of the processor. PcTuner flags it from {c.IdleCpuPercent:0}% up.");
-        var top = Why.IdleUse.OnProcessor(use).FirstOrDefault(p => !p.Name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase));
+            return new CheckResult(Verdict.Fixed, $"{Why.IdleUse.Counted(use)} now use {background:0}% of the processor. PcTuner flags it from {c.IdleCpuPercent:0}% up.");
+        var top = Why.IdleUse.OnProcessor(use).FirstOrDefault(p => !Why.IdleUse.IsFront(use, p.Name));
         string most = top is null ? "" : $" The most is {Why.WhyCatalog.Default.ShortLabel(top.Name)} at {top.Cpu:0}%.";
-        return new CheckResult(Verdict.StillHappening, $"Programs other than the window in front still use {background:0}% of the processor.{most}");
+        return new CheckResult(Verdict.StillHappening, $"{Why.IdleUse.Counted(use)} still use {background:0}% of the processor.{most}");
     }
 
     /// <summary>RAM in use against the level the finding is raised at.</summary>

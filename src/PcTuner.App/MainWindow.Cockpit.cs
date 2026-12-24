@@ -201,6 +201,7 @@ public partial class MainWindow
         _inspectorFacts = _inspectorActions = null;
         _inspectorSpikes = null;
         _why = null;
+        _inspectorScroll?.ScrollToTop();
         if (_selected is not { } tag)
         {
             ShowInspector();

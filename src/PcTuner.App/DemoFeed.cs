@@ -102,10 +102,10 @@ public static class DemoFeed
     public static Snapshot At(int second) => At(second, Sound);
 
     /// <summary>The sample for a second of the script, with or without the sound finding.</summary>
-    public static Snapshot At(int second, bool sound)
+    public static Snapshot At(int second, bool sound, bool? quiet = null)
     {
         int t = second % LoopSeconds;
-        bool idle = Idle;
+        bool idle = quiet ?? Idle;
         bool gaming = !idle && t >= 3 && t < 26;
         bool heavyCpu = !idle && t >= 10 && t < 20;
         double wave = Math.Sin(second * 1.3);
@@ -129,19 +129,20 @@ public static class DemoFeed
 
         // The encoder ramps up while the CPU is busy, so it climbs past Discord in the table: a reorder on cue.
         // Each program's figures stay within the totals above, so that "who is using it" adds up.
-        double encoderCpu = heavyCpu ? 24 + 2 * wave : gaming ? 4 + wave : 1.1;
+        double encoderCpu = heavyCpu ? 24 + wave : gaming ? 4 + wave : 1.1;
         var processes = new List<ProcessInfo>
         {
-            Process(11, "Discord.exe", gaming ? 9 + wave : 1.6 + 0.2 * wave, idle ? 0.4 : 0, 1.1, 0.2),
+            Process(11, "Discord.exe", heavyCpu ? 9 : gaming ? 9 + wave : 1.6 + 0.2 * wave, idle ? 0.4 : 0, 1.1, 0.2),
             Process(12, "Encoder.exe", encoderCpu, gaming ? 3 : 0, 3.1, 0.1, encode: heavyCpu ? 22 : 0),
-            Process(13, "wallpaper64.exe", idle ? 2.9 + 0.2 * wave : 1.8 + 0.3 * wave, idle ? 24 + wave : gaming ? 31 : 3, 0.5, 0.3),
+            // On the quiet desktop the wallpaper plays a video: most of its use is on the decode engine, as on a real PC.
+            Process(13, "wallpaper64.exe", idle ? 2.9 + 0.2 * wave : 1.8 + 0.3 * wave, idle ? 10 + 0.5 * wave : gaming ? 31 : 3, 0.5, 0.3, decode: idle ? 24 + wave : 0),
             Process(14, "dwm.exe", idle ? 1.4 + 0.1 * wave : gaming ? 2.6 + 0.5 * wave : 0.9, idle ? 19 + 0.5 * wave : gaming ? 3 : 2, 0.3, 0.3),
             Process(15, "System", gaming ? 2.1 + 0.4 * wave : 0.6, 0.4, 0, 0),
             Process(16, "browser.exe", idle ? 4.6 + 0.6 * wave : 1.2 + 0.6 * wave, idle ? 1.2 : 0.5, 2.4, 0.4),
             Process(17, "steamwebhelper.exe", 0.6, 0, 0.7, 0.2),
         };
         if (idle) processes.Add(Process(18, "PcTuner.App.exe", 2.2 + 0.2 * wave, 20 + 0.5 * wave, 0.3, 0.25));
-        if (gaming) processes.Add(Process(10, "Starfall.exe", heavyCpu ? 48 + wave : 22 + 2 * wave, gpu - 39, 11.8, 5.0));
+        if (gaming) processes.Add(Process(10, "Starfall.exe", heavyCpu ? 52 : 22 + 2 * wave, gpu - 39, 11.8, 5.0));
         var programs = Programs(t, gaming, wave);
         var use = Use(processes, programs, cpu, idle ? "PcTuner.App.exe" : gaming ? "Starfall.exe" : "browser.exe");
 
@@ -470,11 +471,11 @@ public static class DemoFeed
         return [.. list.OrderByDescending(u => u.PrivateBytes)];
     }
 
-    private static ProcessInfo Process(int pid, string name, double cpu, double gpu, double memoryGb, double vramGb, double encode = 0) => new()
+    private static ProcessInfo Process(int pid, string name, double cpu, double gpu, double memoryGb, double vramGb, double encode = 0, double decode = 0) => new()
     {
-        Pid = pid, Name = name, CpuPercent = Math.Max(0, cpu), GpuPercent = Math.Max(0, gpu), GpuEncodePercent = encode,
+        Pid = pid, Name = name, CpuPercent = Math.Max(0, cpu), GpuPercent = Math.Max(0, Math.Max(gpu, decode)), GpuEncodePercent = encode,
         PrivateBytes = (long)(memoryGb * Gb), WorkingSetBytes = (long)(memoryGb * 0.8 * Gb), VramBytes = (long)(vramGb * Gb),
-        // Drawing is on the 3D engine; a recording's compression is on the video encode engine.
-        GpuEngines = gpu > 0 || encode > 0 ? [Math.Round(Math.Max(0, gpu), 2), 0, 0, 0, encode, 0] : null,
+        // Drawing is on the 3D engine; playing video on the decode engine; a recording's compression on the encode engine.
+        GpuEngines = gpu > 0 || encode > 0 || decode > 0 ? [Math.Round(Math.Max(0, gpu), 2), 0, 0, Math.Round(decode, 2), encode, 0] : null,
     };
 }

@@ -80,7 +80,7 @@ public static class WhyBuilder
         if (s.Gpus.Count > 1)
             facts.Add("This PC has more than one graphics adapter. Windows' figures by program are for all of them together.");
 
-        var ranked = use.Programs.Where(p => p.Gpu >= 0.5).OrderByDescending(p => p.Gpu).Take(UsersShown).ToList();
+        var ranked = use.Programs.Where(p => p.Gpu >= 0.6).OrderByDescending(p => p.Gpu).Take(UsersShown).ToList();
         double scale = Math.Max(1, Math.Max(card.Total, ranked.Count > 0 ? ranked[0].Gpu : 0));
         var users = ranked.ConvertAll(p =>
         {

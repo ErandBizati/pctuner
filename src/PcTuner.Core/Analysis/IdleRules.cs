@@ -25,7 +25,8 @@ public static class IdleRules
         string who = users.Count == 0
             ? "No single program stands out."
             : $"Using it now: {string.Join(", ", users.Select(u => $"{Name(u.Program.Name)} {u.Percent:0}%"))}: {users.Sum(u => u.Percent):0} of {card.Total:0}%.";
-        string front = IdleUse.Front(use) is { } f && card.Front >= 1 ? $" {Name(f.Name)} is the window in front; the other {card.Background:0}% is in the background." : "";
+        string front = IdleUse.Front(use) is { } f && card.Front >= 1 ? $" {Name(f.Name)} is the window in front; the other {card.Background:0}% is in the background."
+            : IdleUse.OwnInFront(use) ? " PcTuner is the window in front, and its own share is counted with the rest." : "";
         string driver = MainGpu(c.Latest) is { } gpu && Math.Abs(gpu.UtilPercent - card.Total) >= 5
             ? $" The graphics driver's own load figure is {gpu.UtilPercent:0}%; it is counted differently and need not agree."
             : "";
@@ -44,7 +45,7 @@ public static class IdleRules
         var (total, background) = IdleUse.OfProcessor(use);
 
         // The program in front is the person's own doing, so it is left out of the list.
-        var users = IdleUse.OnProcessor(use).Where(p => !p.Name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase)).Take(Named).ToList();
+        var users = IdleUse.OnProcessor(use).Where(p => !IdleUse.IsFront(use, p.Name)).Take(Named).ToList();
         string who = users.Count == 0
             ? "It is spread over many programs, none of them large."
             : $"Using the most: {string.Join(", ", users.Select(u => $"{Name(u.Name)} {u.Cpu:0}%{(u.Processes > 1 ? $" ({u.Processes} processes)" : "")}"))}: {users.Sum(u => u.Cpu):0} of {background:0}%.";
@@ -52,7 +53,9 @@ public static class IdleRules
         {
             Severity = Severity.Info,
             Title = "The processor is busy in the background",
-            Evidence = $"For {Lasting(c.Idle.ProcessorSeconds)} programs other than the window in front have used about {background:0}% of the processor ({total:0}% with it), with no game running. {who}",
+            Evidence = IdleUse.Front(use) is null
+                ? $"For {Lasting(c.Idle.ProcessorSeconds)} programs have used about {background:0}% of the processor, with no game running. {who}"
+                : $"For {Lasting(c.Idle.ProcessorSeconds)} programs other than the window in front have used about {background:0}% of the processor ({total:0}% with it), with no game running. {who}",
             Advice = "If one of them is doing something you asked for, this is expected. Click the processor in the Cockpit to see what each one is and what can be changed.",
         };
     }

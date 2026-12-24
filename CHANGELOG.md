@@ -16,7 +16,7 @@ under "Unreleased". Dates are when the work was done.
   and what is free. See [docs/why-panels.md](docs/why-panels.md).
 - **Busy with nothing demanding running.** Three new findings name who is using the graphics card, the
   processor or memory when no game is running, each with a step-by-step fix you perform yourself. Use by
-  the window in front is not counted. Levels are in `rules.json`.
+  the window in front is not counted, unless that window is PcTuner's own. Levels are in `rules.json`.
 - **The words are data.** The "why" lines and suggestions live in `why-catalog.json`; a test refuses
   judging words and advice to end processes or edit the registry. A program that is not on the list gets a
   plain line that says so.

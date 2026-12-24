@@ -221,6 +221,8 @@ public class WhyTests
         Assert.Contains(report.Why, l => l.Program == "wallpaper64" && l.Text.Contains("24% for wallpaper64 on the video decode engine") && l.Basis == "Windows reports the engine");
         Assert.Contains(report.Why, l => l.Program == "Encoder" && l.Text.Contains("video encode engine, which is what recording"));
         Assert.Contains(report.Suggestions, x => x.Id == "recording-is-on" && x.Text.Contains("22%"));
+        // The sum is of one engine, and says which: a figure from another engine is not added to it.
+        Assert.Contains("On the 3D engine the programs listed add up to 30 of 30%", report.Remainder);
     }
 
     [Fact]
@@ -532,7 +534,7 @@ public class WhyTests
         Assert.Equal("The graphics card is busy with nothing demanding running", finding.Title);
         Assert.Contains("For the last minute Windows has counted about 64% of the card's 3D engine in use", finding.Evidence);
         Assert.Contains("Using it now: wallpaper64 24%, PcTuner 20%, Desktop Window Manager 19%: 63 of 64%.", finding.Evidence);
-        Assert.Contains("PcTuner is the window in front; the other 44% is in the background.", finding.Evidence);
+        Assert.Contains("PcTuner is the window in front, and its own share is counted with the rest.", finding.Evidence);
         Assert.Contains("The graphics driver's own load figure is 42%", finding.Evidence);
         Assert.Contains("not a fault", finding.Advice);
         Assert.Equal("", finding.Subject); // about the PC, so it goes on no program's record
@@ -596,6 +598,36 @@ public class WhyTests
         Assert.NotNull(behind);
         Assert.Contains("45% of the card's video decode engine", behind.Evidence);
         Assert.Contains("Using it now: browser 45%: 45 of 45%.", behind.Evidence);
+    }
+
+    [Fact]
+    public void Looking_at_pctuner_itself_does_not_hide_a_busy_card()
+    {
+        // The PC this was written for: a wallpaper playing video, the compositor, and PcTuner's own window in front.
+        // Leaving PcTuner out as "the window in front" would put the rest at 28%, under the level, with the card half busy.
+        List<ProcessInfo> desk() => [P(1, "wallpaper64.exe", cpu: 2, d3: 10, decode: 25), P(2, "PcTuner.App.exe", cpu: 2, d3: 21), P(3, "dwm.exe", cpu: 1, d3: 18)];
+        var (analyzer, tracker) = Fresh();
+        var clock = T0;
+        var finding = Idle(analyzer, ref clock, tracker, 70, desk, foreground: 2).Find(IdleRules.GraphicsId);
+        Assert.NotNull(finding);
+        Assert.Contains("49% of the card's 3D engine", finding.Evidence);
+        Assert.Contains("Using it now: PcTuner 21%, Desktop Window Manager 18%, wallpaper64 10%: 49 of 49%.", finding.Evidence);
+        Assert.Contains("PcTuner is the window in front, and its own share is counted with the rest.", finding.Evidence);
+        Assert.False(IdleUse.IsFront(UseOf(desk(), foreground: 2), "PcTuner.App.exe"));
+        Assert.True(IdleUse.IsFront(UseOf(desk(), foreground: 3), "dwm.exe"));
+    }
+
+    [Fact]
+    public void A_gap_between_samples_is_not_counted_as_time_the_level_held()
+    {
+        // The PC slept for an hour mid-way: that hour is neither evidence that the card was busy nor that it was not.
+        var (analyzer, tracker) = Fresh();
+        var clock = T0;
+        Assert.Null(Idle(analyzer, ref clock, tracker, 30, () => Desktop()).Find(IdleRules.GraphicsId));
+        clock = clock.AddHours(1);
+        Assert.Null(Idle(analyzer, ref clock, tracker, 20, () => Desktop()).Find(IdleRules.GraphicsId));
+        var held = Idle(analyzer, ref clock, tracker, 15, () => Desktop()).Find(IdleRules.GraphicsId);
+        Assert.Contains("For the last minute", held!.Evidence);
     }
 
     [Fact]
@@ -681,22 +713,25 @@ public class WhyTests
     [Fact]
     public void The_graphics_check_reads_the_background_share_and_waits_for_it_to_settle()
     {
-        var busy = UseOf(Desktop(), foreground: 2); // 44% in the background
+        var busy = UseOf(Desktop(tuner: 2.4), foreground: 4); // the browser is in front; 45.4% is everything else
         var input = new CheckInput { FindingId = IdleRules.GraphicsId, Now = T0, Use = busy };
         var before = GuidedChecks.Run("graphics-idle", input);
         Assert.Equal(Verdict.StillHappening, before.Verdict);
-        Assert.Equal("Programs other than the window in front still use 44% of the card's 3D engine. The most is wallpaper64 at 24%.", before.Text);
+        Assert.Equal("Programs other than the window in front still use 45% of the card's 3D engine. The most is wallpaper64 at 24%.", before.Text);
+        // With PcTuner's own window in front nothing is left out, and the words say so.
+        Assert.Equal("Programs, PcTuner's own window included, still use 64% of the card's 3D engine. The most is wallpaper64 at 24%.",
+            GuidedChecks.Run("graphics-idle", input with { Use = UseOf(Desktop(), foreground: 2) }).Text);
 
         var justDone = GuidedChecks.Run("graphics-idle", input with { StepAt = T0.AddSeconds(-4) });
         Assert.Equal((Verdict.CannotTellYet, 11), (justDone.Verdict, justDone.WaitSeconds));
 
-        var paused = UseOf(Desktop(wallpaper: 0.5), foreground: 2);
+        var paused = UseOf(Desktop(wallpaper: 0.5, tuner: 2.4), foreground: 4);
         var after = GuidedChecks.Run("graphics-idle", input with { Use = paused, StepAt = T0.AddSeconds(-20) });
         Assert.Equal(Verdict.Fixed, after.Verdict);
-        Assert.Contains("now use 20% of the card's busiest engine", after.Text);
+        Assert.Contains("Programs other than the window in front now use 22% of the card's busiest engine", after.Text);
 
         // Between the level it clears at and the level it is raised at, it is not called fixed.
-        var between = GuidedChecks.Run("graphics-idle", input with { Use = UseOf(Desktop(wallpaper: 7), foreground: 2), StepAt = T0.AddSeconds(-20) });
+        var between = GuidedChecks.Run("graphics-idle", input with { Use = UseOf(Desktop(wallpaper: 7, tuner: 2.4), foreground: 4), StepAt = T0.AddSeconds(-20) });
         Assert.Equal(Verdict.StillHappening, between.Verdict);
 
         Assert.Equal(Verdict.CannotTellYet, GuidedChecks.Run("graphics-idle", input with { Live = false }).Verdict);
@@ -756,12 +791,10 @@ public class WhyTests
     [Fact]
     public void The_quiet_desktop_of_the_demo_shows_the_card_busy_and_says_who()
     {
-        try
         {
-            DemoFeed.Idle = true;
             for (int second = 0; second < DemoFeed.LoopSeconds; second++)
             {
-                var s = DemoFeed.At(second, sound: false);
+                var s = DemoFeed.At(second, sound: false, quiet: true);
                 Assert.Equal(0, s.Workload.PrimaryPid);
                 Assert.True(s.Use!.CpuPrograms <= s.Cpu.TotalPercent + 0.01);
                 var finding = Assert.Single(s.Findings);
@@ -772,11 +805,10 @@ public class WhyTests
                 var report = WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext());
                 Assert.Equal(["wallpaper64.exe", "PcTuner.App.exe", "dwm.exe"], report.Users.Take(3).Select(u => u.Name));
                 Assert.Equal("pause-wallpaper", report.Suggestions[0].Id);
+                // As on a real desktop: the wallpaper's figure is its video, on another engine than the headline's.
+                Assert.StartsWith("video decode", report.Users[0].Detail);
+                Assert.StartsWith("Windows counts 5", report.Headline);
             }
-        }
-        finally
-        {
-            DemoFeed.Idle = false;
         }
     }
 }

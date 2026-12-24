@@ -225,7 +225,7 @@ public partial class MainWindow
             {
                 Use = new Core.Why.UseInfo
                 {
-                    Foreground = use.Foreground, GpuEngines = [.. use.GpuEngines.Select((e, k) => k == 0 ? Math.Max(0, e - 24) : e)],
+                    Foreground = use.Foreground, GpuEngines = [.. use.GpuEngines.Select((e, k) => Math.Max(0, e - Core.Why.GpuEngines.At(use.Programs.Find(p => p.Name == "wallpaper64.exe")?.Engines, k)))],
                     Programs = [.. use.Programs.Where(p => p.Name != "wallpaper64.exe")],
                 },
             },

@@ -27,8 +27,24 @@ public static class IdleUse
     public static (double Total, double Background) OfProcessor(UseInfo use) =>
         (use.CpuPrograms, Math.Max(0, use.CpuPrograms - Math.Min(use.CpuPrograms, Front(use)?.Cpu ?? 0)));
 
+    /// <summary>PcTuner's own window. Having it in front is looking at the PC, not using it for something.</summary>
+    public const string Own = "PcTuner.App.exe";
+
+    /// <summary>
+    /// PcTuner's own window is the one in front. Its use is then counted with the rest: someone who opens it
+    /// to ask why the card is busy should be told, with PcTuner's own share in the answer.
+    /// </summary>
+    public static bool OwnInFront(UseInfo use) => use.Foreground.Equals(Own, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The program in front whose use is left out as the person's own doing; null when there is none, or it is PcTuner.</summary>
     public static ProgramShare? Front(UseInfo use) =>
-        use.Foreground.Length == 0 ? null : use.Programs.Find(p => p.Name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase));
+        use.Foreground.Length == 0 || OwnInFront(use) ? null : use.Programs.Find(p => p.Name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether a program is the one whose use is left out.</summary>
+    public static bool IsFront(UseInfo use, string name) => !OwnInFront(use) && use.Foreground.Length > 0 && name.Equals(use.Foreground, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>How to name what was counted: everything but the window in front, or everything.</summary>
+    public static string Counted(UseInfo use) => Front(use) is not null ? "Programs other than the window in front" : OwnInFront(use) ? "Programs, PcTuner's own window included," : "Programs";
 
     /// <summary>The programs using one kind of engine, most first, leaving out anything under half a percent.</summary>
     public static List<(ProgramShare Program, double Percent)> OnEngine(UseInfo use, int kind) =>

@@ -129,7 +129,9 @@ Three findings use the same figures (levels in `rules.json`):
 | Memory is mostly in use with no game running | No game, and more than 85% of RAM in use for a minute |
 
 Each names the top users with their shares and what they add up to. Use by the window in front is not
-counted: watching a video in the browser you are looking at is your own doing. A finding is held for a
+counted: watching a video in the browser you are looking at is your own doing. PcTuner's own window is
+the exception: when it is the one in front, its share is counted with the rest, because looking at
+PcTuner is how you ask the question. A finding is held for a
 minute before it appears and goes only after the level has been clearly lower (below 80% of the level) for
 20 seconds, so a figure hovering at the level does not make it come and go. Each has a guided fix:
 `graphics-busy-at-idle`, `processor-busy-in-background` and `memory-mostly-in-use`.
