@@ -79,6 +79,16 @@
   "usbRepeatOccasions": 3,
   "usbRepeatDays": 7,
 
+  // Busy while nothing demanding runs: what programs other than the window in front use, with no game or
+  // other heavy graphics program running. Percent of the card's busiest engine (as Task Manager counts it),
+  // of the whole processor, and of RAM in use. Held for idleHoldSeconds before it is a finding; gone after
+  // idleClearSeconds under four fifths of the level.
+  "idleGpuPercent": 30,
+  "idleCpuPercent": 25,
+  "idleMemoryPercent": 85,
+  "idleHoldSeconds": 60,
+  "idleClearSeconds": 20,
+
   "primaryMinGpuPercent": 10,
   "primaryMinVramGb": 1,
   "neverPrimary": ["dwm.exe", "PcTuner.App.exe"],

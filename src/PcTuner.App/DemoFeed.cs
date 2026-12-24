@@ -51,6 +51,13 @@ public static class DemoFeed
     /// </summary>
     public static bool Sound { get; set; }
 
+    /// <summary>
+    /// Plays a quiet desktop for the whole script (<c>--demo-idle</c>): no game, and the graphics card busy all
+    /// the same with an animated wallpaper, PcTuner's own drawing and the desktop compositor. For pictures of
+    /// "what is using it", and for trying the finding and its step-by-step fix.
+    /// </summary>
+    public static bool Idle { get; set; }
+
     private const string DemoSpeakers = "Speakers (USB Audio Interface)";
 
     private static Finding SoundStalled(DateTimeOffset since) => new()
@@ -98,47 +105,54 @@ public static class DemoFeed
     public static Snapshot At(int second, bool sound)
     {
         int t = second % LoopSeconds;
-        bool gaming = t >= 3 && t < 26;
-        bool heavyCpu = t >= 10 && t < 20;
+        bool idle = Idle;
+        bool gaming = !idle && t >= 3 && t < 26;
+        bool heavyCpu = !idle && t >= 10 && t < 20;
         double wave = Math.Sin(second * 1.3);
 
-        double cpu = !gaming ? 9 + 3 * wave : heavyCpu ? 96 + 2 * wave : 46 + 5 * wave;
-        double gpu = !gaming ? 6 + 2 * wave : t < 5 ? 55 : 97 + wave;
-        double commit = t is >= 13 and < 15 ? 38.9 : t is >= 15 and < 22 ? 41.4 : 24.5 + (gaming ? 6 : 0);
+        double cpu = idle ? 17 + 1.5 * wave : !gaming ? 10 + 2 * wave : heavyCpu ? 96 + 2 * wave : 46 + 5 * wave;
+        // The driver's own load figure. Windows counts by engine and program, and the two need not agree:
+        // on the quiet desktop the engines below add up to more than this, as they did on the PC this was built on.
+        double gpu = idle ? 42 + 2 * wave : !gaming ? 6 + 2 * wave : t < 5 ? 55 : 97 + wave;
+        double commit = idle ? 24.5 : t is >= 13 and < 15 ? 38.9 : t is >= 15 and < 22 ? 41.4 : 24.5 + (gaming ? 6 : 0);
 
         var findings = new List<Finding>();
-        if (t is >= 13 and < 22) findings.Add(Commit(critical: t >= 15));
+        if (!idle && t is >= 13 and < 22) findings.Add(Commit(critical: t >= 15));
         if (heavyCpu) findings.Add(CpuSaturated);
-        if (t is >= 6 and < 26) findings.Add(GpuLimit);
+        if (!idle && t is >= 6 and < 26) findings.Add(GpuLimit);
         // Turning into a warning lifts this card above "GPU is the limit": two existing cards trading places.
-        if (t is >= 8 and < 24) findings.Add(BackgroundGpu(warning: t is >= 17 and < 22));
+        if (!idle && t is >= 8 and < 24) findings.Add(BackgroundGpu(warning: t is >= 17 and < 22));
         var time = new DateTimeOffset(2026, 1, 1, 20, 0, 0, TimeSpan.Zero).AddSeconds(second);
         // Near the end of the loop, when the other findings have gone, sound stops: the finding that has a fix to follow.
-        sound |= t is >= 23 and < 29;
+        sound |= !idle && t is >= 23 and < 29;
         if (sound) findings.Add(SoundStalled(time.AddSeconds(-second - 95)));
-        findings = [.. findings.OrderByDescending(f => f.Severity)];
 
         // The encoder ramps up while the CPU is busy, so it climbs past Discord in the table: a reorder on cue.
-        double encoderCpu = heavyCpu ? 24 + 2 * wave : 4 + wave;
+        // Each program's figures stay within the totals above, so that "who is using it" adds up.
+        double encoderCpu = heavyCpu ? 24 + 2 * wave : gaming ? 4 + wave : 1.1;
         var processes = new List<ProcessInfo>
         {
-            Process(11, "Discord.exe", 9 + wave, 0, 1.1, 0.2),
-            Process(12, "Encoder.exe", encoderCpu, 3, 3.1, 0.1),
-            Process(13, "wallpaper64.exe", 1.8 + 0.3 * wave, gaming ? 31 : 12, 0.5, 0.3),
-            Process(14, "dwm.exe", 2.6 + 0.5 * wave, 18, 0.3, 0),
-            Process(15, "System", 2.1 + 0.4 * wave, 0.4, 0, 0),
-            Process(16, "browser.exe", 1.2 + 0.6 * wave, 0.5, 2.4, 0.4),
+            Process(11, "Discord.exe", gaming ? 9 + wave : 1.6 + 0.2 * wave, idle ? 0.4 : 0, 1.1, 0.2),
+            Process(12, "Encoder.exe", encoderCpu, gaming ? 3 : 0, 3.1, 0.1, encode: heavyCpu ? 22 : 0),
+            Process(13, "wallpaper64.exe", idle ? 2.9 + 0.2 * wave : 1.8 + 0.3 * wave, idle ? 24 + wave : gaming ? 31 : 3, 0.5, 0.3),
+            Process(14, "dwm.exe", idle ? 1.4 + 0.1 * wave : gaming ? 2.6 + 0.5 * wave : 0.9, idle ? 19 + 0.5 * wave : gaming ? 3 : 2, 0.3, 0.3),
+            Process(15, "System", gaming ? 2.1 + 0.4 * wave : 0.6, 0.4, 0, 0),
+            Process(16, "browser.exe", idle ? 4.6 + 0.6 * wave : 1.2 + 0.6 * wave, idle ? 1.2 : 0.5, 2.4, 0.4),
             Process(17, "steamwebhelper.exe", 0.6, 0, 0.7, 0.2),
         };
-        if (gaming) processes.Add(Process(10, "Starfall.exe", heavyCpu ? 52 + 2 * wave : 34 + 3 * wave, gpu - 5, 11.8, 5.6));
+        if (idle) processes.Add(Process(18, "PcTuner.App.exe", 2.2 + 0.2 * wave, 20 + 0.5 * wave, 0.3, 0.25));
+        if (gaming) processes.Add(Process(10, "Starfall.exe", heavyCpu ? 48 + wave : 22 + 2 * wave, gpu - 39, 11.8, 5.0));
+        var programs = Programs(t, gaming, wave);
+        var use = Use(processes, programs, cpu, idle ? "PcTuner.App.exe" : gaming ? "Starfall.exe" : "browser.exe");
 
         var cores = new double[16];
         for (int i = 0; i < cores.Length; i++)
             cores[i] = Math.Clamp(cpu + 14 * Math.Sin(second * 0.9 + i * 1.7) * (heavyCpu ? 0.2 : 1), 1, 100);
 
-        return new Snapshot
+        var snapshot = new Snapshot
         {
             Time = time,
+            Use = use,
             Sound = sound && t % 5 == 0 ? SoundBlock(time) : null,
             Cpu = new CpuInfo
             {
@@ -152,11 +166,12 @@ public static class DemoFeed
             Timeline = t % 5 == 0 ? Timeline(second) : null,
             Spikes = t % 5 == 0 ? Spikes() : null,
             Machine = t % 5 == 0 ? Machine(second) : null,
-            Programs = Programs(t, gaming, wave),
+            Programs = programs,
             Health = t % 5 == 0 ? Health(second) : null,
             Memory = new MemoryInfo
             {
                 TotalBytes = 32 * Gb, AvailableBytes = (long)((32 - (gaming ? 24 : 13)) * Gb),
+                FreeBytes = (long)((gaming ? 1.9 : 6.2) * Gb), ModifiedBytes = (long)(0.2 * Gb), CompressedBytes = (long)((gaming ? 1.6 : 0.9) * Gb),
                 CommitBytes = (long)(commit * Gb), CommitLimitBytes = (long)(42.4 * Gb),
                 CommitPeakBytes = (long)(41.4 * Gb), KernelBytes = (long)(2.6 * Gb), PageFileManaged = t < 20,
                 PageFileBytes = (long)(10.4 * Gb), PageFileUsedBytes = (long)(1.3 * Gb),
@@ -168,7 +183,7 @@ public static class DemoFeed
                 new GpuInfo
                 {
                     Name = "Demo GPU", UtilPercent = gpu, VramTotalBytes = 8 * Gb,
-                    VramUsedBytes = (long)((gaming ? 6.6 : 1.4) * Gb), TemperatureC = gaming ? 66 : 41,
+                    VramUsedBytes = (long)((gaming ? 6.6 : 1.9) * Gb), TemperatureC = gaming ? 66 : 41,
                     PowerWatts = gaming ? 182 : 24, CoreClockMhz = 1965, FanPercent = gaming ? 48 : 30,
                     EncoderPercent = heavyCpu ? 22 : 0, DecoderPercent = 3,
                 },
@@ -184,9 +199,43 @@ public static class DemoFeed
                 PrimaryPid = gaming ? 10 : 0, PrimaryName = gaming ? "Starfall.exe" : "",
                 Capturing = heavyCpu, CaptureName = heavyCpu ? "Encoder.exe" : "",
             },
-            Findings = findings,
             Self = new SelfInfo { CpuPercent = 0.2, WorkingSetBytes = 70 << 20, SampleMilliseconds = 12 },
         };
+        // The quiet desktop's finding is worded by the real rule from the figures above, so the two cannot disagree.
+        if (idle && IdleFinding(snapshot, second) is { } busy) findings.Add(busy);
+        snapshot.Findings = [.. findings.OrderByDescending(f => f.Severity)];
+        return snapshot;
+    }
+
+    private static Finding? IdleFinding(Snapshot snapshot, int second)
+    {
+        var held = new Core.Analysis.IdleReport(GraphicsSeconds: 240 + second, 0, 0);
+        var finding = Core.Analysis.IdleRules.GraphicsBusy(new Core.Analysis.RuleContext([snapshot], new Core.Analysis.RuleSettings(), new Core.Analysis.EnvironmentFacts(), idle: held));
+        if (finding is not null) finding.Id = Core.Analysis.IdleRules.GraphicsId;
+        return finding;
+    }
+
+    /// <summary>Who is using the processor and the card, added up from the script's own processes as the collector would.</summary>
+    private static Core.Why.UseInfo Use(List<ProcessInfo> processes, List<ProgramUse> programs, double cpu, string foreground)
+    {
+        var engines = new double[Core.Why.GpuEngines.Kinds];
+        var info = new Core.Why.UseInfo { Foreground = foreground, MinuteSeconds = 60, CpuMinute = Math.Round(cpu * 0.96, 2) };
+        foreach (var p in processes)
+        {
+            if (p.GpuEngines is { } mine)
+                for (int k = 0; k < mine.Length; k++) engines[k] += mine[k];
+            info.CpuPrograms += p.CpuPercent;
+            info.Programs.Add(new Core.Why.ProgramShare
+            {
+                Name = p.Name, Processes = programs.Find(u => u.Name == p.Name)?.Processes ?? 1,
+                Cpu = Math.Round(p.CpuPercent, 2), CpuMinute = Math.Round(p.CpuPercent * 0.94, 2),
+                Engines = p.GpuEngines, GpuMinute = p.GpuEngines is null ? 0 : Math.Round(p.GpuEngines.Max() * 0.97, 2), VramBytes = p.VramBytes,
+            });
+        }
+        info.CpuPrograms = Math.Round(info.CpuPrograms, 2);
+        info.CpuProgramsMinute = Math.Round(info.CpuPrograms * 0.95, 2);
+        if (engines.Any(e => e > 0)) (info.GpuEngines, info.GpuEnginesMinute) = (engines, [.. engines.Select(e => Math.Round(e * 0.97, 2))]);
+        return info;
     }
 
     private static readonly DateTimeOffset Epoch = new(2026, 1, 1, 20, 0, 0, TimeSpan.Zero);
@@ -421,9 +470,11 @@ public static class DemoFeed
         return [.. list.OrderByDescending(u => u.PrivateBytes)];
     }
 
-    private static ProcessInfo Process(int pid, string name, double cpu, double gpu, double memoryGb, double vramGb) => new()
+    private static ProcessInfo Process(int pid, string name, double cpu, double gpu, double memoryGb, double vramGb, double encode = 0) => new()
     {
-        Pid = pid, Name = name, CpuPercent = Math.Max(0, cpu), GpuPercent = Math.Max(0, gpu),
+        Pid = pid, Name = name, CpuPercent = Math.Max(0, cpu), GpuPercent = Math.Max(0, gpu), GpuEncodePercent = encode,
         PrivateBytes = (long)(memoryGb * Gb), WorkingSetBytes = (long)(memoryGb * 0.8 * Gb), VramBytes = (long)(vramGb * Gb),
+        // Drawing is on the 3D engine; a recording's compression is on the video encode engine.
+        GpuEngines = gpu > 0 || encode > 0 ? [Math.Round(Math.Max(0, gpu), 2), 0, 0, 0, encode, 0] : null,
     };
 }

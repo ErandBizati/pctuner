@@ -9,6 +9,7 @@ checked, and what was not.
 | [views.md](views.md) | Every page of the dashboard; how the processor, memory and graphics card are drawn; Customize |
 | [how-it-works.md](how-it-works.md) | The projects, how findings are decided, long-term checks, reading the numbers, robustness |
 | [spikes.md](spikes.md) | What counts as a spike, how it is tied to a program, what it cannot say |
+| [why-panels.md](why-panels.md) | What is using the processor, the graphics card and memory, why, and what you can do; how to add an explanation |
 | [storage.md](storage.md) | Drive map, live writes, leftovers, and the rules for removing anything |
 | [device-watch.md](device-watch.md) | The sound and device watch: it flags signs that a sound device has dropped or stopped taking audio. What it watches, what it cannot tell, and that it has not yet caught a real failure on the development PC |
 | [guided-fixes.md](guided-fixes.md) | Step-by-step fixes you perform yourself; PcTuner only opens the right Windows page and checks again afterwards. Includes how to add one |

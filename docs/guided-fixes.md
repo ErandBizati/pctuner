@@ -60,6 +60,9 @@ checks are tested against fakes, and the sound check was not run against a broke
 | Run the display at its top refresh rate | the refresh-rate finding | the display's mode |
 | Free up memory | commit nearly full | the finding clears |
 | Quiet the background apps | background processor or graphics load | the finding clears |
+| Find what keeps the graphics card busy | the graphics card is busy with nothing demanding running | the share used by programs other than the window in front |
+| Find what keeps the processor busy | the processor is busy in the background | the same, for the processor |
+| Find what is holding memory | memory is mostly in use with no game running | the share of RAM in use |
 
 ## How to add a guided fix
 
@@ -108,6 +111,9 @@ Rules, all enforced by a test (`GuidedFixTests`) that prints what is wrong:
 | `no-new-drop` | the device has not dropped again for 2 minutes after the step |
 | `power-plan` | Windows is no longer on the Power saver plan |
 | `refresh-rate` | every display runs at its top rate for its resolution |
+| `graphics-idle` | programs other than the window in front use clearly less of the card than the level the finding is raised at (it waits 15 s after a step for the figure to settle) |
+| `processor-idle` | the same, for the processor |
+| `memory-idle` | clearly less of RAM is in use than the level the finding is raised at |
 
 `finding-cleared` works for any finding, so most new fixes need nothing else. A new check is one pure
 function from what was read to a verdict, added to the table in `GuidedChecks.All`, with tests. It must

@@ -26,6 +26,12 @@ public sealed class Snapshot
     /// <summary>The programs holding the most commit, each added up over all its processes, largest first.</summary>
     public List<ProgramUse> Programs { get; set; } = [];
     /// <summary>
+    /// Who is using the processor and the graphics card: the heaviest programs on each, added up over all their
+    /// processes, now and over about the last minute, with the totals they are shares of. Null from a
+    /// collector that does not send it, and on a sample whose totals could not be made.
+    /// </summary>
+    public Why.UseInfo? Use { get; set; }
+    /// <summary>
     /// Things that are not working as they should, or null when this sample does not carry them: they are sent
     /// when they change and every few seconds, not every time.
     /// </summary>
@@ -179,6 +185,20 @@ public sealed class MemoryInfo
     /// the machine is short of memory; read it together with commit and available memory.
     /// </summary>
     public double HardFaultsPerSec { get; set; }
+
+    /// <summary>
+    /// Memory nothing is using: the free and zeroed page lists. The rest of <see cref="AvailableBytes"/> is
+    /// standby: cached files and data Windows keeps in case they are wanted again, and hands over at once
+    /// when a program asks for memory. Null when it could not be read.
+    /// </summary>
+    public long? FreeBytes { get; set; }
+    /// <summary>Changed pages waiting to be written to disk before their memory can be reused. Null when unknown.</summary>
+    public long? ModifiedBytes { get; set; }
+    /// <summary>
+    /// What compressed memory occupies in RAM: the working set of Windows' "Memory Compression" process. It is
+    /// part of memory in use. Null when that process was not seen.
+    /// </summary>
+    public long? CompressedBytes { get; set; }
 }
 
 public sealed class GpuInfo
@@ -241,6 +261,12 @@ public sealed class ProcessInfo
     /// <summary>Load this process puts on the hardware video encoder.</summary>
     public double GpuEncodePercent { get; set; }
     public long VramBytes { get; set; }
+    /// <summary>
+    /// Load on each kind of engine (see <see cref="Why.GpuEngineKind"/>), video decode included, added up over
+    /// the engines of that kind. Null when the process did not use the card. For the collector's totals by
+    /// program (<see cref="Snapshot.Use"/>); not sent to the UI process by process.
+    /// </summary>
+    [JsonIgnore] public double[]? GpuEngines { get; set; }
     /// <summary>
     /// How much of one core this process's busiest thread used. Only tracked for the primary app; null otherwise.
     /// Per-core load cannot show a single-thread limit, because Windows moves a busy thread between cores.

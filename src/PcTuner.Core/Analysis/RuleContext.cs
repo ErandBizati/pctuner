@@ -2,8 +2,11 @@ namespace PcTuner.Core.Analysis;
 
 /// <summary>What a rule gets to look at: the recent samples, the thresholds, the slow-changing facts and the long-term trends.</summary>
 public sealed class RuleContext(
-    IReadOnlyList<Snapshot> window, RuleSettings settings, EnvironmentFacts facts, TrendReport? trends = null)
+    IReadOnlyList<Snapshot> window, RuleSettings settings, EnvironmentFacts facts, TrendReport? trends = null, IdleReport? idle = null)
 {
+    /// <summary>What has been busy for a while with nothing demanding running.</summary>
+    public IdleReport Idle { get; } = idle ?? IdleReport.Nothing;
+
     /// <summary>Recent snapshots, oldest first. Never empty.</summary>
     public IReadOnlyList<Snapshot> Window { get; } = window;
     public RuleSettings Settings { get; } = settings;

@@ -15,6 +15,10 @@ namespace PcTuner.App;
 //   --demo-sound                        with --demo: keep the sound finding (seconds 23 to 28 of the loop) up all the time; it has a fix to follow step by step
 //                                       (steps for --try: guide:<fix or finding id>, e.g. guide:no-sound, then
 //                                       guide:did, guide:skip, guide:works, guide:open, guide:back, guide:close)
+//   --demo-idle                         with --demo: a quiet desktop for the whole script, with the graphics card busy all the same;
+//                                       for "what is using it" (--try select:gpu.0.util, select:cpu.total, select:mem.used, select:mem.commit,
+//                                       select:gpu.0.vram) and its finding's fix (guide:graphics-busy-at-idle);
+//                                       "inspector:end" (or "inspector:260") scrolls that panel, to picture what is further down
 //   --no-motion                         behave as if Windows' animation effects were turned off
 //   --animation-fps <n>                 cap animation frame rate (default: the display's refresh rate)
 //   --motion <whilefocused|always|off>  use this animation setting for the run, without saving it
@@ -114,6 +118,7 @@ public partial class MainWindow
 
             options = options with { NoPointer = args.Contains("--no-pointer") };
             if (options.Demo && args.Contains("--demo-sound")) DemoFeed.Sound = true;
+            if (options.Demo && args.Contains("--demo-idle")) DemoFeed.Idle = true;
             if (After("--try") is [var steps, ..]) options = options with { Try = steps };
             if (After("--view") is [var view, ..])
                 options = options with { View = view, MemoryView = view == "memory", HealthView = view.StartsWith("health"), HealthAll = view == "health-all" };
@@ -417,6 +422,8 @@ public partial class MainWindow
             switch (what)
             {
                 case "select": Select(arg, pin: true); break;
+                // Scrolls the inspector, to picture what is further down: "inspector:260", or "inspector:end".
+                case "inspector": _inspectorScroll?.ScrollToVerticalOffset(arg == "end" ? double.MaxValue : double.Parse(arg, CultureInfo.InvariantCulture)); break;
                 case "spike" when _spikes is { } spikes && int.TryParse(arg, out int nth) && nth < spikes.Spikes.Count: OpenSpike(SpikeText.Key(spikes.Spikes[nth])); break;
                 case "point": CoreView.PointAt(arg); break;
                 case "turn": { var a = arg.Split('/'); CoreView.LookFrom(double.Parse(a[0]), a.Length > 1 ? double.Parse(a[1]) : 30); break; }

@@ -1,0 +1,334 @@
+{
+  // What PcTuner says about who is using a part of the PC and why. How to add to it: docs/why-panels.md.
+  //
+  // Three lists. "programs" names programs PcTuner knows, by file name, with one plain line for each part
+  // it may show up on. "evidence" holds lines that follow from what was measured (which graphics engine,
+  // whether the program is the window in front), for programs known or not. "suggestions" are things a
+  // person can do, offered when the measurement they are tied to is there.
+  //
+  // Rules, held by a test that reads this file: say what a program is using, never what it is worth; say
+  // what the line rests on; no advice to end processes, edit the registry or switch protection off.
+  //
+  // In any text: {label} the program's name, {share} its figure, {processes} how many processes it runs as ("39 processes"),
+  // {count} the same as a bare number, {memory} what it holds, {displays} the monitors and their refresh rates (" (3 here: 144, 60 and 60 Hz)",
+  // or nothing when they could not be read), {engine} the graphics engine in words.
+  "programs": [
+    {
+      "id": "desktop-window-manager",
+      "match": [ "dwm.exe" ],
+      "label": "Desktop Window Manager",
+      "family": "windows",
+      "gpu": "Desktop Window Manager is the part of Windows that draws every window onto the screen. Its use rises with animated windows, video, high refresh rates and the number of monitors{displays}.",
+      "cpu": "Desktop Window Manager is the part of Windows that draws every window onto the screen; it works whenever something on screen changes.",
+      "memory": "Desktop Window Manager holds the picture of every open window."
+    },
+    {
+      "id": "animated-wallpaper",
+      "match": [ "wallpaper32.exe", "wallpaper64.exe" ],
+      "label": "",
+      "family": "wallpaper",
+      "gpu": "{label} is an animated wallpaper. It draws all the time, also behind full-screen windows, unless its own settings tell it to pause.",
+      "cpu": "{label} is an animated wallpaper. It runs all the time unless its own settings tell it to pause.",
+      "memory": "{label} is an animated wallpaper; it holds the scene it is showing."
+    },
+    {
+      "id": "pctuner-window",
+      "match": [ "PcTuner.App.exe" ],
+      "label": "PcTuner (this window)",
+      "family": "pctuner",
+      "gpu": "This is PcTuner's own window. The Cockpit drawing is animated, and drawing it uses the 3D engine while it is on screen.",
+      "cpu": "This is PcTuner's own window: it redraws when a sample arrives and while the Cockpit drawing moves.",
+      "memory": "This is PcTuner's own window."
+    },
+    {
+      "id": "pctuner-collector",
+      "match": [ "PcTuner.Service.exe" ],
+      "label": "PcTuner's collector",
+      "family": "pctuner",
+      "cpu": "This is PcTuner's collector, which takes the readings once a second. Its cost is in the footer of the window.",
+      "memory": "This is PcTuner's collector, which takes the readings."
+    },
+    {
+      "id": "browser",
+      "match": [ "chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "browser.exe" ],
+      "label": "",
+      "family": "browser",
+      "gpu": "{label} is a web browser. Pages are drawn on the graphics card, so video, animation and scrolling in any tab show up here.",
+      "cpu": "{label} is a web browser running as {processes} processes: one for each tab, extension and helper. The figure is all of them added up.",
+      "memory": "{label} is a web browser. Each tab and extension is a process of its own ({processes} here), and each holds memory while it is open."
+    },
+    {
+      "id": "web-view",
+      "match": [ "msedgewebview2.exe" ],
+      "label": "WebView2 (web pages inside other programs)",
+      "family": "webview",
+      "gpu": "WebView2 shows web pages inside other programs (chat, mail, widgets and store apps). Windows does not say which program each of its processes belongs to.",
+      "cpu": "WebView2 shows web pages inside other programs. Windows does not say which program each of its {processes} processes belongs to.",
+      "memory": "WebView2 shows web pages inside other programs; each program using it adds processes here ({processes} in all)."
+    },
+    {
+      "id": "chat-app",
+      "match": [ "Discord.exe", "ms-teams.exe", "slack.exe" ],
+      "label": "",
+      "family": "webapp",
+      "gpu": "{label} is built like a web browser, so its window, video and animated pictures are drawn on the graphics card.",
+      "cpu": "{label} is built like a web browser and runs as {processes}; calls, video and animated pictures are what make it work.",
+      "memory": "{label} is built like a web browser and holds memory the way one does, in {processes}."
+    },
+    {
+      "id": "game-launcher",
+      "match": [ "steam.exe", "steamwebhelper.exe" ],
+      "label": "",
+      "family": "webapp",
+      "gpu": "{label} belongs to a game launcher whose pages are drawn like a web browser's, so an open store or library page can use the card.",
+      "cpu": "{label} belongs to a game launcher; its pages run like a web browser's, in {processes}.",
+      "memory": "{label} belongs to a game launcher; its pages hold memory the way a web browser's do."
+    },
+    {
+      "id": "recorder",
+      "match": [ "obs64.exe", "obs32.exe", "Encoder.exe" ],
+      "label": "",
+      "family": "recorder",
+      "gpu": "{label} is a recording or streaming program. It draws its preview on the 3D engine and compresses the picture on the video encode engine.",
+      "cpu": "{label} is a recording or streaming program; mixing and compressing the picture is steady work for as long as it runs.",
+      "memory": "{label} is a recording or streaming program; it holds its scenes and a buffer of recent video."
+    },
+    {
+      "id": "explorer",
+      "match": [ "explorer.exe" ],
+      "label": "Windows Explorer",
+      "family": "windows",
+      "gpu": "Windows Explorer is the taskbar, the desktop and the folder windows; it uses the card when those are drawn.",
+      "cpu": "Windows Explorer is the taskbar, the desktop and the folder windows. It works when folders are opened and when pictures and previews are made.",
+      "memory": "Windows Explorer is the taskbar, the desktop and the folder windows."
+    },
+    {
+      "id": "system",
+      "match": [ "System" ],
+      "label": "System (the Windows kernel)",
+      "family": "windows",
+      "gpu": "System is the Windows kernel itself. Its use of the card is work done for other programs, such as copying pictures between them; Windows does not say for which.",
+      "cpu": "System is the Windows kernel and its drivers: file writing, networking and device work done on behalf of every program. Windows does not say for which.",
+      "memory": "System is the Windows kernel."
+    },
+    {
+      "id": "memory-compression",
+      "match": [ "Memory Compression" ],
+      "label": "Memory Compression",
+      "family": "windows",
+      "cpu": "Memory Compression is Windows squeezing memory that programs are not using right now, so that more fits in RAM.",
+      "memory": "Memory Compression is where Windows keeps memory it has squeezed to make room. What it holds belongs to other programs."
+    },
+    {
+      "id": "service-host",
+      "match": [ "svchost.exe" ],
+      "label": "Windows services (svchost)",
+      "family": "windows",
+      "cpu": "svchost is the program Windows runs its services in, {count} of them here: updates, networking, sound and many more. The figure is all of them added up; the Memory view tells them apart.",
+      "memory": "svchost is the program Windows runs its services in, {count} of them here. The Memory view tells them apart."
+    },
+    {
+      "id": "windows-security",
+      "match": [ "MsMpEng.exe" ],
+      "label": "Windows Security (Defender)",
+      "family": "windows",
+      "cpu": "This is the scanner of Windows' built-in protection. It checks files as they are opened and written, so it is busy when other programs handle many files, and during its scheduled scans.",
+      "memory": "This is the scanner of Windows' built-in protection."
+    },
+    {
+      "id": "search-index",
+      "match": [ "SearchIndexer.exe", "SearchHost.exe", "SearchProtocolHost.exe", "SearchFilterHost.exe" ],
+      "label": "Windows Search",
+      "family": "windows",
+      "cpu": "Windows Search reads new and changed files so that searching is fast. It is busy after many files change and quiet otherwise.",
+      "memory": "Windows Search keeps its index of files ready."
+    }
+  ],
+
+  "evidence": [
+    {
+      "id": "video-decode",
+      "part": "gpu",
+      "engine": "decode",
+      "adds": true,
+      "basis": "Windows reports the engine",
+      "why": "Windows counts {share} for {label} on the video decode engine, which is what playing video uses (a video, a call, or video in a web page)."
+    },
+    {
+      "id": "video-encode",
+      "part": "gpu",
+      "engine": "encode",
+      "adds": true,
+      "basis": "Windows reports the engine",
+      "why": "Windows counts {share} for {label} on the video encode engine, which is what recording, streaming and screen sharing use."
+    },
+    {
+      "id": "browser-in-background",
+      "part": "gpu",
+      "engine": "3d",
+      "family": "browser",
+      "focus": "background",
+      "adds": true,
+      "basis": "by engine and focus",
+      "why": "It is using the 3D engine while it is not the window in front: a tab is probably animating or playing something in the background. PcTuner cannot see which tab."
+    },
+    {
+      "id": "compute",
+      "part": "gpu",
+      "engine": "compute",
+      "basis": "Windows reports the engine",
+      "why": "{label} is using the {engine} ({share}): calculations on the card that are not drawing, such as video effects or AI features. PcTuner does not know more about this program."
+    },
+    {
+      "id": "copy",
+      "part": "gpu",
+      "engine": "copy",
+      "basis": "Windows reports the engine",
+      "why": "{label} is using the {engine} ({share}), which moves pictures between programs and the card. PcTuner does not know more about this program."
+    },
+    {
+      "id": "primary-3d",
+      "part": "gpu",
+      "engine": "3d",
+      "focus": "primary",
+      "basis": "by measurement",
+      "why": "{label} is the program PcTuner's analysis is centred on: it is drawing and holding the card's memory. A game uses as much of the card as it is given unless its frame rate is capped."
+    },
+    {
+      "id": "unknown-3d-front",
+      "part": "gpu",
+      "engine": "3d",
+      "focus": "front",
+      "basis": "Windows reports the engine",
+      "why": "{label} is the window in front and is using the {engine} ({share}). PcTuner does not know this program."
+    },
+    {
+      "id": "unknown-3d",
+      "part": "gpu",
+      "engine": "3d",
+      "basis": "Windows reports the engine",
+      "why": "{label} is using the {engine} ({share}) while it is not the window in front. PcTuner does not know this program."
+    },
+    {
+      "id": "unknown-gpu",
+      "part": "gpu",
+      "basis": "Windows reports the engine",
+      "why": "{label} is using the {engine} ({share}). PcTuner does not know this program."
+    },
+    {
+      "id": "unknown-vram",
+      "part": "vram",
+      "basis": "Windows reports it",
+      "why": "{label} holds {memory} of the card's memory. PcTuner does not know this program."
+    },
+    {
+      "id": "primary-cpu",
+      "part": "cpu",
+      "focus": "primary",
+      "basis": "by measurement",
+      "why": "{label} is the program PcTuner's analysis is centred on."
+    },
+    {
+      "id": "unknown-cpu-front",
+      "part": "cpu",
+      "focus": "front",
+      "basis": "by focus",
+      "why": "{label} is the window in front. PcTuner does not know this program, only that it is using {share} of the processor."
+    },
+    {
+      "id": "unknown-cpu",
+      "part": "cpu",
+      "basis": "by measurement",
+      "why": "{label} is using {share} of the processor while it is not the window in front. PcTuner does not know this program."
+    },
+    {
+      "id": "unknown-memory",
+      "part": "memory",
+      "basis": "by measurement",
+      "why": "{label} holds {memory} in {processes}. PcTuner does not know this program."
+    }
+  ],
+
+  "suggestions": [
+    {
+      "id": "pause-wallpaper",
+      "part": "gpu",
+      "family": "wallpaper",
+      "minShare": 5,
+      "text": "Set the animated wallpaper to pause when another program is in front or full-screen. The setting is in the wallpaper program's own settings.",
+      "effect": "While it is paused its share ({share}) should fall to almost nothing.",
+      "fix": "graphics-busy-at-idle"
+    },
+    {
+      "id": "pctuner-motion",
+      "part": "gpu",
+      "family": "pctuner",
+      "minShare": 5,
+      "text": "PcTuner's own drawing is using {share}. Switch to another view such as Details, minimise the window, or still its movement (Customize, Movement).",
+      "effect": "Its share falls when the Cockpit drawing is not moving or not on screen."
+    },
+    {
+      "id": "browser-background-tab",
+      "part": "gpu",
+      "family": "browser",
+      "engine": "3d",
+      "focus": "background",
+      "minShare": 5,
+      "text": "Look for a tab in {label} that is playing or animating, and close or pause it. Most browsers also have a setting that puts background tabs to sleep.",
+      "effect": "The browser's share ({share}) should fall once nothing in it is moving."
+    },
+    {
+      "id": "compositor-is-normal",
+      "part": "gpu",
+      "family": "windows",
+      "program": "desktop-window-manager",
+      "minShare": 10,
+      "note": true,
+      "text": "Desktop Window Manager's use follows what is on screen{displays}. A monitor at a high refresh rate makes it draw more often; that is normal. It falls when less is moving on screen.",
+      "effect": "Nothing needs changing here; Advanced display shows each monitor's refresh rate.",
+      "open": "display-advanced"
+    },
+    {
+      "id": "video-is-playing",
+      "part": "gpu",
+      "engine": "decode",
+      "minShare": 10,
+      "note": true,
+      "text": "{label} is playing video ({share} of the video decode engine). That is what the engine is for; there is nothing to change unless you did not expect video to be playing.",
+      "effect": "It stops when the video does."
+    },
+    {
+      "id": "recording-is-on",
+      "part": "gpu",
+      "engine": "encode",
+      "minShare": 5,
+      "text": "{label} is recording, streaming or sharing the screen ({share} of the video encode engine). If you did not start that, look in its settings for a replay buffer or background recording.",
+      "effect": "The encoder is free again when it stops."
+    },
+    {
+      "id": "browser-tabs-memory",
+      "part": "memory",
+      "family": "browser",
+      "minShare": 5,
+      "text": "{label}: {processes}, {memory}. Closing tabs you are not using gives it back; so does the browser's own memory saver setting.",
+      "effect": "Each closed tab frees what its process held."
+    },
+    {
+      "id": "wallpaper-cpu",
+      "part": "cpu",
+      "family": "wallpaper",
+      "minShare": 3,
+      "text": "Set the animated wallpaper to pause when another program is in front or full-screen (its own settings).",
+      "effect": "While it is paused its share of the processor ({share}) should fall to almost nothing.",
+      "fix": "graphics-busy-at-idle"
+    },
+    {
+      "id": "browser-cpu",
+      "part": "cpu",
+      "family": "browser",
+      "minShare": 8,
+      "text": "{label} is using {share} of the processor across {processes}. Its own task manager (Shift+Esc in most browsers) shows which tab or extension it is.",
+      "effect": "Closing that tab or switching that extension off ends its share."
+    }
+  ]
+}

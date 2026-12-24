@@ -33,6 +33,8 @@ public sealed class ProcessSampler : ISampler
     private const int OffThreadUserTime = 0x08;
     private const int OffThreadId = 0x30;
 
+    private const string CompressionName = "Memory Compression";
+
     private readonly record struct Previous(long CreateTime, long CpuTime, uint HardFaults, long ReadBytes, long WriteBytes);
 
     private readonly int _processors = Environment.ProcessorCount;
@@ -109,6 +111,8 @@ public sealed class ProcessSampler : ISampler
                 if (pid == ThreadPid) info.BusiestThreadPercent = BusiestThread(entry, pid, elapsedSeconds);
 
                 privateBytes += info.PrivateBytes;
+                // Windows keeps compressed memory in the working set of a process of its own.
+                if (info.Name == CompressionName) snapshot.Memory.CompressedBytes = info.WorkingSetBytes;
                 snapshot.Processes.Add(info);
             }
 

@@ -5,6 +5,29 @@ under "Unreleased". Dates are when the work was done.
 
 ## Unreleased
 
+### 24 December 2026: what is using it, and why
+
+- **What is using it, why, and what you can do.** Clicking the processor, the graphics card or the memory
+  in the Cockpit now fills the panel with the programs using it (grouped, ranked, with small bars), a
+  plain line on why for each, and suggestions tied to what was measured, above the chart and spikes that
+  were there before. For the graphics card each program's share comes from Windows' engine counters, with
+  the engine it is on (3D, video decode, video encode, copy, compute) and the card memory it holds; the
+  driver's own load figure is shown as a separate count. Memory says what is in use, what is only cached
+  and what is free. See [docs/why-panels.md](docs/why-panels.md).
+- **Busy with nothing demanding running.** Three new findings name who is using the graphics card, the
+  processor or memory when no game is running, each with a step-by-step fix you perform yourself. Use by
+  the window in front is not counted. Levels are in `rules.json`.
+- **The words are data.** The "why" lines and suggestions live in `why-catalog.json`; a test refuses
+  judging words and advice to end processes or edit the registry. A program that is not on the list gets a
+  plain line that says so.
+- **Checked.** On the development PC, per-program graphics shares matched Windows' counters read
+  separately over the same 30 seconds to within 0.2 of a point for the four busiest programs. The time to
+  take one sample did not measurably change: four alternating runs of `--dump 30` gave medians of 14.2 to
+  15.0 ms before and 13.1 to 16.3 ms after (the runs differ more among themselves than the two builds do),
+  with the collector's processor use at about 0.19% and 0.20%; a sample is about 1.5 KB larger. Only
+  checked on one PC with an NVIDIA card; the "why" lines are a catalog, not a diagnosis.
+- `--demo-idle` plays a quiet desktop with a busy graphics card, for trying the new panels.
+
 ### 21 December 2026: sound and device watch, guided fixes
 
 - **Sound and device watch.** The collector flags signs that a sound device has dropped or stopped taking

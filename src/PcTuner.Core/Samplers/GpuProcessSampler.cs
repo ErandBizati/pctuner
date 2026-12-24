@@ -19,6 +19,9 @@ public sealed class GpuProcessSampler : ISampler
     private readonly Dictionary<int, double> _load = [];
     private readonly Dictionary<int, double> _encode = [];
     private readonly Dictionary<int, long> _vram = [];
+    // The same load again, kept apart by kind of engine and with video decode included, for the breakdown of
+    // who is using the card. A new array for each process that used the card this tick: it leaves with the sample.
+    private readonly Dictionary<int, double[]> _kinds = [];
 
     public GpuProcessSampler(PdhQuery query)
     {
@@ -34,6 +37,7 @@ public sealed class GpuProcessSampler : ISampler
         _load.Clear();
         _encode.Clear();
         _vram.Clear();
+        _kinds.Clear();
 
         // Instance: pid_1234_luid_0x..._phys_0_eng_0_engtype_3D. Games render on "3D" or "Graphics_1"
         // depending on the API. The video engines are separate hardware: encoding is kept apart because a
@@ -44,6 +48,8 @@ public sealed class GpuProcessSampler : ISampler
             if (value <= 0 || !TryParsePid(instance, out int pid)) return;
             int marker = instance.LastIndexOf("engtype_");
             var type = marker < 0 ? default : instance[marker..];
+            if (!_kinds.TryGetValue(pid, out double[]? kinds)) _kinds[pid] = kinds = new double[Why.GpuEngines.Kinds];
+            kinds[(int)Why.GpuEngines.Parse(marker < 0 ? default : instance[(marker + 8)..])] += value;
             if (type.Equals("engtype_VideoEncode", StringComparison.OrdinalIgnoreCase))
             {
                 _encode[pid] = _encode.GetValueOrDefault(pid) + value;
@@ -74,6 +80,7 @@ public sealed class GpuProcessSampler : ISampler
             if (_load.TryGetValue(process.Pid, out double load)) process.GpuPercent = Math.Min(load, 100);
             if (_encode.TryGetValue(process.Pid, out double encode)) process.GpuEncodePercent = Math.Min(encode, 100);
             if (_vram.TryGetValue(process.Pid, out long vram)) process.VramBytes = vram;
+            if (_kinds.TryGetValue(process.Pid, out double[]? kinds)) process.GpuEngines = kinds;
         }
     }
 

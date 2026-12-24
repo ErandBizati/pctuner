@@ -8,7 +8,7 @@ What each page of the dashboard shows, and what the drawing of the machine is ma
 
 | View | What it shows |
 |---|---|
-| Cockpit | The PC as an exploded drawing (see [Status](status.md)). Click any part or program for its numbers, chart and actions. |
+| Cockpit | The PC as an exploded drawing (see [Status](status.md)). Click any part or program for its numbers, chart and actions. Clicking the processor, the graphics card or the memory also lists what is using it, why, and what you can do ([why-panels.md](why-panels.md)). |
 | Details | The meters, per-thread bars, top processes and findings (the old Overview). |
 | Explore | Search every recorded figure and compare up to eight on one chart, 5 minutes to 7 days. |
 | Watch | Timed watches and their reports, your alerts, and programs on hold. |

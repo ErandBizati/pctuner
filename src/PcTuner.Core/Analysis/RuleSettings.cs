@@ -143,6 +143,18 @@ public sealed class RuleSettings
     public int UsbRepeatOccasions { get; set; } = 3;
     public int UsbRepeatDays { get; set; } = 7;
 
+    // Busy with nothing demanding running (no game or other heavy graphics program), counting only what
+    // programs other than the window in front use. Each level has to hold for IdleHoldSeconds before it is
+    // a finding, and to stay under four fifths of it for IdleClearSeconds before the finding goes.
+    /// <summary>Percent of the graphics card's busiest engine, as Windows counts it.</summary>
+    public double IdleGpuPercent { get; set; } = 30;
+    /// <summary>Percent of the whole processor.</summary>
+    public double IdleCpuPercent { get; set; } = 25;
+    /// <summary>Percent of RAM in use. Cached memory is not in use, so this is what programs and Windows hold.</summary>
+    public double IdleMemoryPercent { get; set; } = 85;
+    public double IdleHoldSeconds { get; set; } = 60;
+    public double IdleClearSeconds { get; set; } = 20;
+
     // Workload detection
     public double PrimaryMinGpuPercent { get; set; } = 10;
     public double PrimaryMinVramGb { get; set; } = 1;

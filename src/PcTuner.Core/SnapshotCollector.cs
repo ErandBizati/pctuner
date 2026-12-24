@@ -21,6 +21,7 @@ public sealed class SnapshotCollector : IDisposable
     private readonly int[] _failures;
     private readonly Analyzer? _analyzer;
     private readonly ProgramTracker _programs = new();
+    private readonly Why.UseTracker _use = new();
     private int _healthVersion = -1;
     private int _sinceHealth;
 
@@ -189,6 +190,8 @@ public sealed class SnapshotCollector : IDisposable
         Guarded("devices", () => WatchDevices(snapshot, elapsed), true);
         Guarded("health", () => AddHealth(snapshot, elapsed), elapsed > 0);
         Guarded("program totals", () => snapshot.Programs = _programs.Observe(snapshot.Processes, elapsed), elapsed > 0);
+        // Before the list is trimmed as well: who is using the processor and the card, added up by program.
+        Guarded("use by program", () => snapshot.Use = _use.Observe(snapshot.Processes, snapshot.Cpu.TotalPercent, Foreground(), elapsed), elapsed > 0);
         snapshot.Processes = KeepNotable(snapshot.Processes, PrimaryPid);
         var machine = Machine;
         if (_analyzer is not null) _analyzer.Machine = machine;

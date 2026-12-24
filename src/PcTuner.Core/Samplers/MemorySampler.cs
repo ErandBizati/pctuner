@@ -42,6 +42,44 @@ public sealed class MemorySampler : ISampler
             _untilSettingRead = 60;
         }
         snapshot.Memory.PageFileManaged = _managed;
+
+        // The page lists move slowly and nothing is decided on them, so they are read every few samples.
+        if (_lists is not null && _untilListsRead-- <= 0)
+        {
+            _lists.Sample(snapshot, elapsedSeconds);
+            _free = _lists.Read(_freeCounter, allowAbove100: true);
+            _modified = _lists.Read(_modifiedCounter, allowAbove100: true);
+            _untilListsRead = ListsEverySamples - 1;
+        }
+        if (_free is { } free) snapshot.Memory.FreeBytes = Math.Min((long)free, snapshot.Memory.AvailableBytes);
+        if (_modified is { } modified) snapshot.Memory.ModifiedBytes = (long)modified;
+    }
+
+    /// <summary>How often the free and modified page lists are read, in samples.</summary>
+    public const int ListsEverySamples = 5;
+    // A query of its own, so that it is collected on its own cadence and not with the collector's every second.
+    private readonly Native.PdhQuery? _lists;
+    private readonly IntPtr? _freeCounter, _modifiedCounter;
+    private int _untilListsRead;
+    private double? _free, _modified;
+
+    /// <param name="pageLists">
+    /// Also read how much memory is free and how much is waiting to be written out, from Windows' counters.
+    /// What is available and not free is standby (cached). Off for callers that only want the basics.
+    /// </param>
+    public MemorySampler(bool pageLists = true)
+    {
+        if (!pageLists) return;
+        try
+        {
+            _lists = new Native.PdhQuery();
+            _freeCounter = _lists.TryAdd(@"\Memory\Free & Zero Page List Bytes");
+            _modifiedCounter = _lists.TryAdd(@"\Memory\Modified Page List Bytes");
+        }
+        catch (Exception e) when (e is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            _lists = null;
+        }
     }
 
     private const int SystemPageFileInformation = 18;
@@ -103,5 +141,5 @@ public sealed class MemorySampler : ISampler
         }
     }
 
-    public void Dispose() { }
+    public void Dispose() => _lists?.Dispose();
 }

@@ -19,7 +19,10 @@ Every picture on this page is the built-in demo data (`--demo`), not a real PC.
   the processor, cooler, graphics card, memory, drives and network plug that Windows reports. A tile for each
   thread, memory that fills, fins that take the colour of the card's temperature, and each program wired to
   the part it uses most. Click anything for its numbers and a chart.
-- **Says what is the limit right now.** 24 rules read ten-second averages and say, for the game or app in
+- **Says what is using a part, and why.** Click the processor, the graphics card or the memory: the
+  programs using it, a plain line on why, and what you can do about it, with the evidence for each
+  ([docs/why-panels.md](docs/why-panels.md)).
+- **Says what is the limit right now.** 27 rules read ten-second averages and say, for the game or app in
   front, whether the processor, one thread, the graphics card, memory or a background program is in the way,
   with the measurement behind each sentence.
 - **Remembers.** A day of history with play sessions, a week of every figure to search and compare, and a
@@ -90,7 +93,7 @@ card). 1,787 automated tests pass, but tests are not the same as use. What that 
 
 | Part | Where it stands |
 |---|---|
-| Monitoring, findings, history, the record, Explore, timed watches, alerts | Built and run on the development PC. Only some of the 24 rules have fired on real data; the rest are covered by tests on synthetic data. One rule (threads queuing for the processor) is switched off, because its counter costs too much to read every second. |
+| Monitoring, findings, history, the record, Explore, timed watches, alerts | Built and run on the development PC. Only some of the 27 rules have fired on real data; the rest are covered by tests on synthetic data. One rule (threads queuing for the processor) is switched off, because its counter costs too much to read every second. |
 | Frame timing | Built, measured against a browser view and an animated wallpaper. **Not yet run against a game.** DirectX only; Vulkan and OpenGL games write no such events. |
 | Spikes | Built, and seen working in live runs with stand-in load; not yet with a game. For one logical processor, programs are tied to the spike **by timing only**: Windows does not tell an unelevated program which program ran on which core. Graphics spikes are **NVIDIA only**. |
 | Graphics card readings | NVIDIA only. A card from AMD or Intel is drawn and named, with its figures "not read". Per-program graphics figures come from Windows and should work for any card, but have only been run on NVIDIA. |
@@ -99,7 +102,7 @@ card). 1,787 automated tests pass, but tests are not the same as use. What that 
 | Changes in Setup (two of them: Game Mode back on, leave the Power saver plan) | The mechanism is built and tested against a pretend PC. **It has never been used on a real PC.** |
 | Hold | Proven on test programs only; never run on a browser or a game. |
 | Sound and device watch | Built. It flags signs that a sound device has dropped or stopped taking audio. Every rule is tested on fakes, and it ran on the development PC without a false finding, but it **has not yet caught a real failure on the development PC**: no device was lost and no sound stalled while it watched, and Windows' own device-change reports have never been seen arriving, so it polls as well. |
-| Guided fixes | Built: six fixes, each a list of steps you perform yourself; PcTuner only opens the right Windows page and checks again afterwards. **The sound fix has not been walked through during a real sound failure.** |
+| Guided fixes | Built: nine fixes, each a list of steps you perform yourself; PcTuner only opens the right Windows page and checks again afterwards. **The sound fix has not been walked through during a real sound failure.** |
 | Processor temperature | Not built: it needs a kernel driver, and PcTuner must work without one. |
 
 The long version, with every "checked" and "not checked", is [docs/status.md](docs/status.md).

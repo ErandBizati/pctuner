@@ -16,7 +16,7 @@ Every part of PcTuner is listed here with what it does and how it has been check
 
 **Phase 2 (diagnose): built, lightly proven.**
 
-- Workload detection, the rule engine with 29 rules (24 that read the measurements, and the five sound and device findings; one of the 24, threads queuing for the processor, cannot
+- Workload detection, the rule engine with 32 rules (27 that read the measurements, and the five sound and device findings; one of the 27, threads queuing for the processor, cannot
   fire yet: its counter costs about 5 ms a sample and is left off), the findings panel, and long-term checks that watch
   every process over minutes (see [Long-term checks](how-it-works.md#long-term-checks)).
 - **Frame timing**, from the Present events Windows' own graphics libraries write (the same source Intel
@@ -64,7 +64,16 @@ Every part of PcTuner is listed here with what it does and how it has been check
   tested on fakes, and neither a lost device nor a stalled one has happened while it watched. Windows'
   device-change reports have never been seen arriving, so the watch polls and does not depend on them. See
   [device-watch.md](device-watch.md).
-- **Guided fixes**: six step-by-step fixes you perform yourself; PcTuner only opens the right Windows page
+- **What is using it, and why**: clicking the processor, the graphics card or the memory in the Cockpit
+  lists the programs using it (grouped, with the graphics engine each is on), a line on why taken from a
+  small catalog, and suggestions tied to what was measured. Three findings say when the graphics card, the
+  processor or memory is busy with no game running, and name who is using it. Per-program graphics shares
+  were compared on the development PC with Windows' own counters read separately over the same 30 seconds
+  and agreed to within 0.2 of a point for the four busiest programs; the graphics finding has fired there
+  on a quiet desktop. Not checked: an AMD or Intel card, two graphics cards, a game, and the processor and
+  memory findings on real data. The "why" lines are a catalog, not a diagnosis. See
+  [why-panels.md](why-panels.md).
+- **Guided fixes**: nine step-by-step fixes you perform yourself; PcTuner only opens the right Windows page
   and checks again afterwards, says "fixed", "still happening" or "cannot tell yet", and remembers which
   step helped. Tried in the demo and in tests; the sound fix has not been walked through during a real
   sound failure, and its check has not been run against a broken device. See
