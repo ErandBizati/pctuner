@@ -32,6 +32,7 @@ namespace PcTuner.App;
 //   --no-pointer                        nothing reacts to the mouse, so a picture has no highlight
 //   --try <step>:<what>,...             do these from the sixth sample on (see RunSteps)
 //   --size <w>,<h>                      open at this size, to check the narrowest the window goes
+//   --at <x>,<y>                        open with the top left corner there, to choose the monitor
 //   --no-activate                       open without taking focus
 //   --activate                          let a capture run take focus, to exercise the focused path
 //   --settings-at <sample>              open the settings panel when that sample lands
@@ -52,6 +53,8 @@ namespace PcTuner.App;
 //                                       starting when that sample lands, save a frame every <ms> and a
 //                                       contact sheet of them all, optionally cropped, then exit
 //   --frame-log <txt> <samples>         record the gap between rendered frames for that long, then exit
+//   --cost-log <csv>                    write, once a second, how many pictures of the drawing were made; changes
+//                                       nothing else about the run, so the window can be measured from outside
 public partial class MainWindow
 {
     private sealed record Options
@@ -94,6 +97,7 @@ public partial class MainWindow
         public int PressFixTimes { get; init; }
         public string? OpenProgram { get; init; }
         public Size? WindowSize { get; init; }
+        public Point? WindowAt { get; init; }
         public bool Maximized { get; init; }
         public int SettingsAt { get; init; }
 
@@ -125,6 +129,9 @@ public partial class MainWindow
 
             if (After("--size") is [var dimensions, ..] && dimensions.Split(',') is [var w, var h])
                 options = options with { WindowSize = new Size(double.Parse(w), double.Parse(h)) };
+
+            if (After("--at") is [var spot, ..] && spot.Split(',') is [var x, var y])
+                options = options with { WindowAt = new Point(double.Parse(x, CultureInfo.InvariantCulture), double.Parse(y, CultureInfo.InvariantCulture)) };
 
             if (After("--motion") is [var mode, ..])
                 options = options with { MotionMode = Enum.Parse<MotionMode>(mode, ignoreCase: true) };
@@ -182,6 +189,8 @@ public partial class MainWindow
                 if (tail is [var crop, ..] && crop.Split(',') is { Length: 4 } c)
                     options = options with { BurstCrop = new Rect(double.Parse(c[0]), double.Parse(c[1]), double.Parse(c[2]), double.Parse(c[3])) };
             }
+
+            if (After("--cost-log") is [var cost, ..]) Scene.FrameMeter.WriteTo(cost);
 
             if (After("--frame-log") is [var log, var count, ..])
                 options = options with { FrameLogPath = log, FrameLogSamples = int.Parse(count) };

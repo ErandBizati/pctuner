@@ -62,8 +62,15 @@ public partial class MainWindow : Window
         ListMotionStyles();
         BuildCustomize();
         if (_options.WindowSize is { } size) (Width, Height) = (size.Width, size.Height);
+        if (_options.WindowAt is { } at) (WindowStartupLocation, Left, Top) = (WindowStartupLocation.Manual, at.X, at.Y);
         // After it is shown: WPF refuses to open a window maximized without activating it.
-        if (_options.Maximized) Loaded += (_, _) => WindowState = WindowState.Maximized;
+        if (_options.Maximized) Loaded += (_, _) =>
+        {
+            // A run that must not take the focus gives it straight back to whoever had it.
+            IntPtr before = _options.Background ? GetForegroundWindow() : 0;
+            WindowState = WindowState.Maximized;
+            if (before != 0) Dispatcher.BeginInvoke(() => SetForegroundWindow(before), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        };
         if (_options.OpenProgram is { } open) _openPrograms.Add(open);
         if (_options.MemoryView) MemoryTab.IsChecked = true;
         if (_options.HealthView) HealthTab.IsChecked = true;
@@ -78,6 +85,7 @@ public partial class MainWindow : Window
             Motion.Focused = true;
             TitleMark.Opacity = 1;
             DriftChanged();
+            LookAgain(); // in front now, whatever covered it
         };
         Deactivated += (_, _) =>
         {
@@ -98,13 +106,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) =>
         {
             FitChrome();
-            Motion.Suspended = WindowState == WindowState.Minimized;
-            DriftChanged();
-            if (!Motion.Suspended && _unshown is { } missed)
-            {
-                _unshown = null;
-                Show(missed);
-            }
+            LookAgain();
         };
         Closed += (_, _) =>
         {
@@ -215,15 +217,17 @@ public partial class MainWindow : Window
     {
         _received++;
 
-        // History is recorded even while minimised, so the lines are complete when the window comes back.
+        // History is recorded even while nobody can see the window, so the lines are complete when it comes back.
         CpuHistory.Push(s.Cpu.TotalPercent);
         GpuHistory.Push(s.Gpus.Count > 0 ? s.Gpus[0].UtilPercent : 0);
         MemHistory.Push(Share(s.Memory.TotalBytes - s.Memory.AvailableBytes, s.Memory.TotalBytes));
         Terrain.Push(s.Cpu.CorePercent);
 
         long started = Stopwatch.GetTimestamp();
-        if (WindowState == WindowState.Minimized)
+        LookAgain();
+        if (_hidden)
         {
+            // Minimised, covered, on another desktop or on a dark display: nothing is drawn (MainWindow.Presence.cs).
             // These are sent only now and then, so the one held back must not lose them to a later sample without.
             s.Health ??= _unshown?.Health;
             s.Sound ??= _unshown?.Sound;
@@ -317,7 +321,7 @@ public partial class MainWindow : Window
         ShowFindings(s);
 
         Status.Text = $"Live  ·  {s.Time:HH:mm:ss}{(_options.Demo ? "  ·  demo data" : "")}";
-        Overhead.Text = $"Collector cost: {s.Self.CpuPercent:0.00}% CPU  ·  {s.Self.WorkingSetBytes / 1048576.0:0} MB  ·  {s.Self.SampleMilliseconds:0} ms per sample";
+        Overhead.Text = ViewText.OwnCost(s.Self, Environment.ProcessId);
         Beat();
     }
 
@@ -554,7 +558,14 @@ public partial class MainWindow : Window
         DriftChanged();
     }
 
-    private void ShowSystemMotion() => MotionSystemNote.Visibility = SystemParameters.ClientAreaAnimation ? Visibility.Collapsed : Visibility.Visible;
+    private void ShowSystemMotion()
+    {
+        bool off = !SystemParameters.ClientAreaAnimation;
+        MotionSystemNote.Visibility = off || Motion.Sparing ? Visibility.Visible : Visibility.Collapsed;
+        MotionSystemNote.Text = off
+            ? "Animation effects are turned off in Windows, so animations stay off whatever is chosen here."
+            : "On battery power and in a remote session animations stay off whatever is chosen here: every frame costs charge, or has to be sent.";
+    }
 
     private void DriftChanged()
     {

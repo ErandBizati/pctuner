@@ -172,6 +172,7 @@ public sealed class SnapshotCollector : IDisposable
         var self = snapshot.Processes.Find(p => p.Pid == _ownPid);
         snapshot.Self.CpuPercent = self?.CpuPercent ?? 0;
         snapshot.Self.WorkingSetBytes = self?.WorkingSetBytes ?? 0;
+        snapshot.Self.Windows = SelfInfo.WindowsAmong(snapshot.Processes);
 
         // The first call has no rates yet; analysing it would feed zeros into the averages.
         // Readings are still worth publishing if analysis itself fails, so it is isolated the same way.

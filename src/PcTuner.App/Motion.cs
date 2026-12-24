@@ -19,7 +19,10 @@ namespace PcTuner.App;
 /// - By default motion only plays while the dashboard is the focused window. Animating in the background
 ///   was measured, with the first motion style, at about 1% CPU and 10% of a GPU engine during a game,
 ///   which is the wrong trade for a tool meant to protect performance. The user can change this in settings.
-/// - Motion is always off when Windows' "animation effects" setting is off, and while minimised.
+/// - Motion is always off when Windows' "animation effects" setting is off, on battery power, in a remote
+///   session, and while the window cannot be seen (minimised, covered, another desktop, display off).
+/// - The Cockpit's drawing is paced by <see cref="FramePacing"/>: each picture of it costs the same, so how
+///   many are made in a second is decided in one place.
 /// </summary>
 public static class Motion
 {
@@ -52,11 +55,20 @@ public static class Motion
     /// <summary>True when the user has turned animation effects off in Windows. Changes then apply instantly.</summary>
     public static bool Reduced { get; set; } = !SystemParameters.ClientAreaAnimation;
 
-    /// <summary>True while the window cannot be seen, so nothing is animated for nobody.</summary>
+    /// <summary>
+    /// True while the window cannot be seen (minimised, covered by other windows, on another virtual desktop,
+    /// the display off or the session locked), so nothing is animated, or drawn, for nobody.
+    /// </summary>
     public static bool Suspended { get; set; }
 
-    /// <summary>True unless animation is off altogether: in Windows, in settings, or because the window cannot be seen.</summary>
-    public static bool Permitted => !Reduced && !Suspended && Mode != MotionMode.Off;
+    /// <summary>
+    /// True on battery power and in a remote session: the one where every frame shortens the charge, the other
+    /// where every frame is sent over a network. Changes then apply instantly, as with <see cref="Reduced"/>.
+    /// </summary>
+    public static bool Sparing { get; set; }
+
+    /// <summary>True unless animation is off altogether: in Windows, in settings, to spare a battery or a network, or because the window cannot be seen.</summary>
+    public static bool Permitted => !Reduced && !Sparing && !Suspended && Mode != MotionMode.Off;
 
     public static bool Active => Permitted && (Mode == MotionMode.Always || Focused);
 

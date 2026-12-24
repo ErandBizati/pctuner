@@ -34,6 +34,11 @@ public sealed record CockpitSettings
     // --- movement ---
     /// <summary>When fans, platters and wires keep moving: one of <see cref="SpinChoices"/>.</summary>
     public string Spin { get; init; } = "focused";
+    /// <summary>
+    /// How smoothly it moves when it does: one of <see cref="PaceChoices"/>. Each picture of the drawing costs
+    /// the same, so this is what the Cockpit costs: see <see cref="FramePacing"/>.
+    /// </summary>
+    public string Pace { get; init; } = "calm";
     /// <summary>Whether the graphics card's fans turn only as the driver reports, or always at least a little.</summary>
     public string CardFans { get; init; } = "reading";
     public string FanSpeed { get; init; } = "normal";
@@ -63,6 +68,7 @@ public sealed record CockpitSettings
     public static readonly IReadOnlyList<(string Id, string Name)> CardFanCounts = [("reference", "Original"), ("single", "One"), ("dual", "Two"), ("triple", "Three")];
     public static readonly IReadOnlyList<(string Id, string Name)> RingChoices = [("off", "Off"), ("accent", "Accent"), ("heat", "By load")];
     public static readonly IReadOnlyList<(string Id, string Name)> SpinChoices = [("focused", "While focused"), ("always", "Always"), ("samples", "Each reading")];
+    public static readonly IReadOnlyList<(string Id, string Name)> PaceChoices = [("calm", "Calm"), ("full", "Full"), ("still", "Still")];
     public static readonly IReadOnlyList<(string Id, string Name)> CardFanChoices = [("reading", "As reported"), ("always", "Always turning")];
     public static readonly IReadOnlyList<(string Id, string Name)> SpeedChoices = [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")];
     public static readonly IReadOnlyList<(string Id, string Name)> TurntableChoices = [("off", "Off"), ("slow", "Slow"), ("fast", "Fast")];
@@ -82,7 +88,7 @@ public sealed record CockpitSettings
             Theme = PcTuner.App.Theme.Find(Theme).Id, Accent = Colour(Accent),
             Cooler = One(Cooler, Coolers), Card = One(Card, CardChoices), CardCooler = One(CardCooler, CardFanCounts), Rings = One(Rings, RingChoices), BoardColor = Colour(BoardColor), CardColor = Colour(CardColor),
             FanColor = Colour(FanColor), CoolerColor = Colour(CoolerColor),
-            Spin = One(Spin, SpinChoices), CardFans = One(CardFans, CardFanChoices), FanSpeed = One(FanSpeed, SpeedChoices),
+            Spin = One(Spin, SpinChoices), Pace = One(Pace, PaceChoices), CardFans = One(CardFans, CardFanChoices), FanSpeed = One(FanSpeed, SpeedChoices),
             Turntable = One(Turntable, TurntableChoices), Spread = One(Spread, SpreadChoices), Lines = One(Lines, LineChoices),
             HomeYaw = Within(HomeYaw, -180, 180), HomePitch = Within(HomePitch, -60, 88), HomeZoom = Within(HomeZoom, Farthest, Nearest),
         };

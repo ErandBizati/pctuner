@@ -134,6 +134,17 @@ public sealed class FixRow : Row
 
 public static class ViewText
 {
+    /// <summary>
+    /// The footer: what PcTuner itself is costing right now, the collector and this window both. The window's
+    /// share is left out when the collector does not report it (the demo, or a collector older than the window).
+    /// </summary>
+    public static string OwnCost(SelfInfo self, int windowPid)
+    {
+        string collector = string.Create(CultureInfo.InvariantCulture, $"PcTuner:  collector {self.CpuPercent:0.00}% CPU  ·  {self.WorkingSetBytes / 1048576.0:0} MB  ·  {self.SampleMilliseconds:0} ms per sample");
+        if (self.Windows?.Find(w => w.Pid == windowPid) is not { } window) return collector;
+        return collector + string.Create(CultureInfo.InvariantCulture, $"  ·  this window {window.CpuPercent:0.0}% CPU  ·  {window.GpuPercent:0.0}% GPU");
+    }
+
     public static string Length(double minutes) => minutes switch
     {
         < 1 => "under a minute",

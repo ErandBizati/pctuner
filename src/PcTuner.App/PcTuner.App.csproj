@@ -10,6 +10,8 @@
     <Resource Include="Fonts\*.ttf" />
     <!-- The fonts' licence goes wherever they go. -->
     <Content Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Reading saved preferences from their text is tested without a file. -->
+    <InternalsVisibleTo Include="PcTuner.Tests" />
   </ItemGroup>
 
   <PropertyGroup>

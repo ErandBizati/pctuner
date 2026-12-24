@@ -219,10 +219,11 @@ public sealed partial class MachineScene
     // The more blades, the sooner one reaches the place of the next: a blower of 23 has to turn slower than a fan of 9.
     // At the fastest (880 degrees a second, 60 frames) this keeps a frame's step under half of the way between two.
     private double _cardPace = 1;
+    private int _cardBlades = 9; // the most on any of the card's fans
 
     private void AddBlades(double x, double y, double z, double radius, double height, int count, AxisAngleRotation3D turn, Part part, string tag, Transform3D? tip = null)
     {
-        if (turn != _coolerTurn) _cardPace = Math.Min(_cardPace, 10.3 / count);
+        if (turn != _coolerTurn) (_cardPace, _cardBlades) = (Math.Min(_cardPace, 10.3 / count), Math.Max(_cardBlades, count));
         Transform3D spin = new RotateTransform3D(turn, new Point3D(x, 0, z));
         if (tip is not null)
         {

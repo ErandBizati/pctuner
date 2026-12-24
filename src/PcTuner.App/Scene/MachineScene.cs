@@ -584,23 +584,25 @@ public sealed partial class MachineScene : Stage
         _cpuLoad.Step(k, snap);
         _cardFan.Step(k, snap);
         // Never so fast that a blade reaches the place of the next one between two frames: past that a fan
-        // seems to stand still or to turn backwards.
-        _coolerTurn.Angle = (_coolerTurn.Angle + (90 + 340 * _cpuLoad.Now) * _speed * turn) % 360;
+        // seems to stand still or to turn backwards. The speeds are chosen for that at the full pace; at a calm
+        // one, where a frame is five or ten times as long, the step itself is held under it (FramePacing.Step),
+        // so a busy fan turns as far as it can be seen to and no further.
+        _coolerTurn.Angle = (_coolerTurn.Angle + FramePacing.Step((90 + 340 * _cpuLoad.Now) * _speed * turn, 360.0 / 9)) % 360;
         // The driver does report the card's fans, so they stand still when they do, unless the user wants them turning.
-        double cardTurn = (Options.CardFans == "always" ? 70 + 480 * _cardFan.Now : 550 * _cardFan.Now) * _speed * _cardPace * turn;
+        double cardTurn = FramePacing.Step((Options.CardFans == "always" ? 70 + 480 * _cardFan.Now : 550 * _cardFan.Now) * _speed * _cardPace * turn, 360.0 / _cardBlades);
         _cardTurnA.Angle = (_cardTurnA.Angle + cardTurn) % 360;
         _cardTurnB.Angle = (_cardTurnB.Angle - cardTurn) % 360;
 
         foreach (var disk in _disks)
         {
             disk.Busy.Step(k, snap);
-            disk.Platter.Angle = (disk.Platter.Angle + 420 * disk.Busy.Value.Now * turn) % 360;
+            disk.Platter.Angle = (disk.Platter.Angle + FramePacing.Step(420 * disk.Busy.Value.Now * turn, 90)) % 360;
         }
 
         // The marks on a cable are evenly spaced and move as one: after one gap each stands where the next one
         // stood, so the row slides by a fraction of a gap and starts again.
-        _inTravel = (_inTravel + _inSpeed * turn) % PacketGap;
-        _outTravel = (_outTravel + _outSpeed * turn) % PacketGap;
+        _inTravel = (_inTravel + FramePacing.Step(_inSpeed * turn, PacketGap)) % PacketGap;
+        _outTravel = (_outTravel + FramePacing.Step(_outSpeed * turn, PacketGap)) % PacketGap;
         _in.OffsetX = _inTravel;
         _out.OffsetX = -_outTravel;
 
@@ -641,7 +643,7 @@ public sealed partial class MachineScene : Stage
 
             if (slot.Speed <= 0 || slot.Drawn.Now < 0.98 || slot.Length <= 0) continue;
             double gap = slot.Length / Math.Max(1, Math.Round(slot.Length / 3.2));
-            slot.Travel = (slot.Travel + slot.Speed * turn) % gap;
+            slot.Travel = (slot.Travel + FramePacing.Step(slot.Speed * turn, gap)) % gap;
             for (double at = slot.Travel; at < slot.Length; at += gap)
             {
                 var p = Along(slot.Route, at);

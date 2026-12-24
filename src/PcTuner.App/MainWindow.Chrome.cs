@@ -12,6 +12,7 @@ namespace PcTuner.App;
 /// </summary>
 public partial class MainWindow
 {
+    private const int WmGetMinMaxInfo = 0x0024;
     private const int WmNcHitTest = 0x0084, WmNcMouseMove = 0x00A0, WmNcLeftDown = 0x00A1, WmNcLeftUp = 0x00A2, WmNcLeftDouble = 0x00A3, WmNcMouseLeave = 0x02A2;
     private const int HitMaximize = 9;
 
@@ -25,6 +26,7 @@ public partial class MainWindow
         if (HwndSource.FromHwnd(handle) is not { } source) return;
         // Added after WindowChrome's own hook, so it is asked first.
         source.AddHook(ChromeMessage);
+        StartPresence(handle, source);
 
         PaintChrome();
         FitChrome();
@@ -49,18 +51,24 @@ public partial class MainWindow
         bool full = WindowState == WindowState.Maximized;
         MaximizeButton.Glyph = full ? RestoreGlyph : MaximizeGlyph;
         System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, full ? "Restore" : "Maximize");
-        // A maximized window is larger than the screen by its resize border on every side, so without this
-        // the edge of everything would be cut off.
+        // Left to Windows, a maximized window is larger than the screen by its resize border on every side, and
+        // the edge of everything would be cut off. This one asks to stay on its own monitor instead (see
+        // Occlusion.Maximized), so there is normally a pixel or nothing to make room for; whatever does hang
+        // over, should Windows place it otherwise, is measured rather than assumed.
         Chrome.Margin = full ? Overhang() : default;
     }
 
+    /// <summary>How far the window reaches beyond its monitor's working area on each side, in the window's own units.</summary>
     private Thickness Overhang()
     {
+        var handle = new WindowInteropHelper(this).Handle;
+        var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
+        if (handle == 0 || !GetWindowRect(handle, out var window) || !GetMonitorInfo(MonitorFromWindow(handle, 2), ref monitor)) return default;
         var dpi = VisualTreeHelper.GetDpi(this);
-        uint pixels = (uint)Math.Round(dpi.PixelsPerInchX);
-        double padded = GetSystemMetricsForDpi(92, pixels);
-        double x = (GetSystemMetricsForDpi(32, pixels) + padded) / dpi.DpiScaleX, y = (GetSystemMetricsForDpi(33, pixels) + padded) / dpi.DpiScaleY;
-        return new Thickness(x, y, x, y);
+        var work = monitor.Work;
+        return new Thickness(
+            Math.Max(0, work.Left - window.Left) / dpi.DpiScaleX, Math.Max(0, work.Top - window.Top) / dpi.DpiScaleY,
+            Math.Max(0, window.Right - work.Right) / dpi.DpiScaleX, Math.Max(0, window.Bottom - work.Bottom) / dpi.DpiScaleY);
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -85,6 +93,21 @@ public partial class MainWindow
     {
         switch (message)
         {
+            case WmGetMinMaxInfo:
+                // Not marked handled: WPF adds the least and greatest size to the same answer.
+                var monitor = new MonitorInfo { Size = (uint)Marshal.SizeOf<MonitorInfo>() };
+                if (lParam != 0 && GetMonitorInfo(MonitorFromWindow(window, 2), ref monitor))
+                {
+                    var whole = new Occlusion.Box(monitor.Whole.Left, monitor.Whole.Top, monitor.Whole.Right, monitor.Whole.Bottom);
+                    var box = Occlusion.Maximized(new Occlusion.Box(monitor.Work.Left, monitor.Work.Top, monitor.Work.Right, monitor.Work.Bottom));
+                    // How large is asked in pixels; where, from the corner of the monitor.
+                    Marshal.WriteInt32(lParam, 8, box.Right - box.Left);
+                    Marshal.WriteInt32(lParam, 12, box.Bottom - box.Top);
+                    Marshal.WriteInt32(lParam, 16, box.Left - whole.Left);
+                    Marshal.WriteInt32(lParam, 20, box.Top - whole.Top);
+                }
+                return IntPtr.Zero;
+
             case WmNcHitTest:
                 // The outermost pixels resize the window, over the buttons too, as on any other window.
                 if (OverEdge(lParam) is var edge and not 0)
@@ -165,8 +188,20 @@ public partial class MainWindow
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public uint Size;
+        public Edges Whole, Work;
+        public uint Flags;
+    }
+
     [DllImport("user32.dll")]
-    private static extern int GetSystemMetricsForDpi(int index, uint dpi);
+    private static extern IntPtr MonitorFromWindow(IntPtr window, uint otherwise);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

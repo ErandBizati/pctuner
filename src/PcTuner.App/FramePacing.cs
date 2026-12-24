@@ -1,0 +1,138 @@
+namespace PcTuner.App;
+
+/// <summary>Everything that decides how often the exploded drawing is drawn, at one moment.</summary>
+/// <param name="Seen">The drawing can be seen: its view is open and the window is not minimised, covered, on another desktop or on a display that is off.</param>
+/// <param name="Permitted">Animation is allowed at all: on in Windows, not Off in settings, not on battery or a remote session.</param>
+/// <param name="Mode">The user's choice of when animations play.</param>
+/// <param name="Focused">This window has the keyboard.</param>
+/// <param name="Travel">The motion style lets things move (every style but Still).</param>
+/// <param name="Spin">When fans and wires keep moving: "focused", "always" or "samples" (<see cref="CockpitSettings.Spin"/>).</param>
+/// <param name="Pace">How smoothly: "full", "calm" or "still" (<see cref="CockpitSettings.Pace"/>).</param>
+/// <param name="Drifting">The camera moves by itself (the turntable, or the Showcase style).</param>
+/// <param name="Handled">The user is turning or zooming it, or parts are on their way out or back: movement someone asked for and is watching.</param>
+/// <param name="Settling">A reading has just landed and bars, tiles and colours are on their way to it.</param>
+public readonly record struct SceneMoment(
+    bool Seen, bool Permitted, MotionMode Mode, bool Focused, bool Travel, string Spin, string Pace,
+    bool Drifting = false, bool Handled = false, bool Settling = false);
+
+/// <summary>
+/// How many pictures of the exploded drawing are made in a second. A picture costs the same whatever changed
+/// in it (measured: about 0.13% of an RTX 2070 SUPER's 3D engine and 0.05% of a 16-thread processor each, per
+/// monitor the window touches), so the number of pictures is the whole cost, and this is where it is decided:
+///
+/// - not seen: none at all, not even one per reading;
+/// - motion not allowed, or the pace is Still: one finished picture per reading (0 here: no loop);
+/// - while the user handles it (a drag, the wheel, pulling it apart): as fast as the display, briefly;
+/// - otherwise only while something is to move (fans and wires, the turntable, a reading settling), at the
+///   pace chosen, and at half that or less when another window has the keyboard.
+///
+/// Before this the drawing was made 72 times a second on a 144 Hz display whenever it moved, in the
+/// background too, and a covered window cost what a visible one did.
+/// </summary>
+public static class FramePacing
+{
+    /// <summary>"As fast as the display": every frame of a 60 Hz display, every second one of 120 or 144 Hz.</summary>
+    public const int Display = 90;
+    /// <summary>The Full pace while another window has the keyboard.</summary>
+    public const int FullBackground = 30;
+    /// <summary>The Calm pace, the default: fans and wires visibly turn and flow, at under a third of the cost.</summary>
+    public const int Calm = 20;
+    /// <summary>The Calm pace while another window has the keyboard.</summary>
+    public const int CalmBackground = 10;
+
+    /// <summary>At or under this many pictures a second a timer asks for them; above it the display's own beat does.</summary>
+    public const int TimerUpTo = 30;
+
+    /// <summary>Whether the drawing may move by itself at all right now. When not, each reading is one finished picture.</summary>
+    public static bool MayAnimate(in SceneMoment m) =>
+        m.Seen && m.Permitted && m.Travel && (m.Mode == MotionMode.Always || m.Focused || m.Spin == "always");
+
+    /// <summary>Whether fans and wires keep moving between readings.</summary>
+    public static bool Spinning(in SceneMoment m) => m.Pace != "still" && m.Spin switch { "always" => true, "focused" => m.Focused, _ => false };
+
+    /// <summary>Pictures to make in a second, at most. 0 means no loop: nothing while unseen, else one picture when a reading lands.</summary>
+    public static int FramesPerSecond(in SceneMoment m)
+    {
+        if (!MayAnimate(m)) return 0;
+        if (m.Handled) return Display;
+        if (m.Pace == "still") return 0;
+        if (!Spinning(m) && !m.Drifting && !m.Settling) return 0;
+        return (m.Pace, m.Focused) switch
+        {
+            ("full", true) => Display,
+            ("full", false) => FullBackground,
+            (_, true) => Calm,
+            _ => CalmBackground,
+        };
+    }
+
+    /// <summary>
+    /// The furthest something that repeats (a fan's blades, the marks on a wire) may move between two pictures:
+    /// well under half the way to where the next one stood, or at a low pace it would seem to stand still or
+    /// run backwards. <paramref name="wanted"/> is the step its speed asks for and <paramref name="period"/>
+    /// the distance from one to the next.
+    /// </summary>
+    public static double Step(double wanted, double period) => Math.Clamp(wanted, -0.4 * period, 0.4 * period);
+}
+
+/// <summary>Whether other windows hide this one completely. Plain rectangles, so it can be checked without a desktop.</summary>
+public static class Occlusion
+{
+    /// <summary>A rectangle in screen pixels: left, top, right, bottom.</summary>
+    public readonly record struct Box(int Left, int Top, int Right, int Bottom)
+    {
+        public bool Empty => Right <= Left || Bottom <= Top;
+    }
+
+    /// <summary>
+    /// True when the opaque windows <paramref name="above"/> leave no pixel of <paramref name="window"/> showing.
+    /// What is left of the window is kept as a list of rectangles and each window above takes its bite; a
+    /// pathological desktop that shatters it into very many pieces counts as visible, the safe answer.
+    /// </summary>
+    public static bool Covered(Box window, IEnumerable<Box> above)
+    {
+        if (window.Empty) return false;
+        List<Box> left = [window], next = [];
+        foreach (var cover in above)
+        {
+            if (cover.Empty) continue;
+            next.Clear();
+            foreach (var piece in left) Subtract(piece, cover, next);
+            (left, next) = (next, left);
+            if (left.Count == 0) return true;
+            if (left.Count > 512) return false;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Where a maximized window should stand on a monitor, given the monitor and its working area (what the
+    /// taskbar leaves).
+    ///
+    /// Left to itself Windows makes a maximized window larger than the working area by its resize border on
+    /// every side, so that the border is off the screen. On a desk with several monitors those few pixels are
+    /// on the neighbours, and WPF draws a window once for every monitor it touches: the whole Cockpit was drawn
+    /// two to four times for pixels nobody can see (measured on the development PC: 9% of the graphics card
+    /// on one monitor, 18% touching two, 36% touching four).
+    ///
+    /// Asking for exactly the working area does not help, and nor does a pixel more: Windows recognises a
+    /// window that fills it and adds the border again (tried, on Windows 11). One row of pixels less at the
+    /// bottom is left alone. So a maximized PcTuner stops one pixel short of the taskbar, and stays on one monitor.
+    /// </summary>
+    public static Box Maximized(Box work) => work.Bottom - work.Top > 1 ? work with { Bottom = work.Bottom - 1 } : work;
+
+    /// <summary>Adds to <paramref name="into"/> the parts of <paramref name="piece"/> that <paramref name="cover"/> does not hide: up to four.</summary>
+    private static void Subtract(Box piece, Box cover, List<Box> into)
+    {
+        if (cover.Left >= piece.Right || cover.Right <= piece.Left || cover.Top >= piece.Bottom || cover.Bottom <= piece.Top)
+        {
+            into.Add(piece);
+            return;
+        }
+        if (cover.Top > piece.Top) into.Add(piece with { Bottom = cover.Top });
+        if (cover.Bottom < piece.Bottom) into.Add(piece with { Top = cover.Bottom });
+        int top = Math.Max(piece.Top, cover.Top), bottom = Math.Min(piece.Bottom, cover.Bottom);
+        if (cover.Left > piece.Left) into.Add(new Box(piece.Left, top, cover.Left, bottom));
+        if (cover.Right < piece.Right) into.Add(new Box(cover.Right, top, piece.Right, bottom));
+    }
+}

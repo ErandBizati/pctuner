@@ -15,16 +15,20 @@ namespace PcTuner.App.Scene;
 /// There is no perspective because a technical drawing has none: lines keep one width, parallel edges stay
 /// parallel, and a part is the same size wherever it is pulled to.
 ///
-/// When frames are drawn follows the dashboard's motion rules, not the scene's wishes:
+/// When frames are drawn follows the dashboard's motion rules, not the scene's wishes, and how many is
+/// decided in one place, <see cref="FramePacing"/>, because the number of pictures is what the drawing costs:
 ///
-/// - motion off: a sample lands, everything jumps to its new place, one frame is drawn;
+/// - the window cannot be seen (minimised, covered, another desktop, display off): nothing is drawn at all;
+/// - motion off, or the pace Still: a sample lands, everything jumps to its new place, one frame is drawn;
 /// - otherwise frames are drawn for a short settle after each sample, then the scene is still;
 /// - while things are to keep moving (<see cref="CockpitSettings.Spin"/>: by default, whenever the window has
-///   the focus) frames are drawn all the time, at no more than <see cref="MaxFramesPerSecond"/>;
+///   the focus) frames are drawn all the time, at the pace chosen (<see cref="CockpitSettings.Pace"/>: by
+///   default 20 a second, 10 in the background);
 /// - <see cref="MotionProfile.Ambient"/> adds a slow sway of the camera.
 ///
 /// Dragging turns the camera, all the way round and underneath; the wheel moves it in or out and the middle
-/// button moves it along. That works in every mode and draws frames only while the pointer is doing it.
+/// button moves it along. That works in every mode, as smoothly as the display allows, and only while the
+/// pointer is doing it.
 ///
 /// Nothing here is made for one point of view. The light turns with the camera, so a box reads as three flat
 /// tones from every side; the drawing is fitted to the sheet by what it measures from where it is seen; and
@@ -34,11 +38,12 @@ namespace PcTuner.App.Scene;
 public abstract class Stage : Grid
 {
     /// <summary>
-    /// The most frames drawn in a second. Frames arrive on the display's own beat, so the rate actually drawn
-    /// is the display's rate divided by a whole number: 60 on a 60 or 120 Hz display, 72 on 144 Hz, 82 on
-    /// 165 Hz. A lower cap (60 was tried) falls to 48 on a 144 Hz display, which is why this is not 60.
+    /// The most frames drawn in a second, at the Full pace and while the user handles the drawing. Frames then
+    /// arrive on the display's own beat, so the rate actually drawn is the display's rate divided by a whole
+    /// number: 60 on a 60 or 120 Hz display, 72 on 144 Hz, 82 on 165 Hz. A lower cap (60 was tried) falls to
+    /// 48 on a 144 Hz display, which is why this is not 60. The lower paces are kept by a timer instead.
     /// </summary>
-    public const double MaxFramesPerSecond = 90;
+    public const double MaxFramesPerSecond = FramePacing.Display;
     private const double SettleSeconds = 0.45;
     private const double SwayDegrees = 7, SwaySeconds = 46;
     private const double MinPitch = -60, MaxPitch = 88;
@@ -150,8 +155,12 @@ public abstract class Stage : Grid
     private Thickness _inset;
 
     private TimeSpan _lastFrame;
-    private bool _ticking;
+    private int _pace;                                  // pictures a second being asked for; 0 when none
+    private System.Windows.Threading.DispatcherTimer? _timer;
+    private readonly System.Diagnostics.Stopwatch _watch = System.Diagnostics.Stopwatch.StartNew();
     private double _settleLeft, _settleLong = SettleSeconds;
+    private double _handled;                            // seconds more to count as handled by the user
+    private bool _partsMoving;
     private Point? _dragFrom;
     private string? _hover;
     private bool _pulled = true;
@@ -474,7 +483,7 @@ public abstract class Stage : Grid
     {
         (_wantYaw, _wantPitch, _wantZoom, _wantPan) = (_homeYaw, _homePitch, _homeZoom, default);
         (_yaw, _pitch, _zoom, _pan, _restless) = (_homeYaw, _homePitch, _homeZoom, default, TurnPause);
-        if (MayAnimate && _pulled && Options.Opening)
+        if (MayAnimate && !Still && _pulled && Options.Opening)
         {
             _yaw = _homeYaw - 10;
             foreach (var part in _parts)
@@ -492,20 +501,30 @@ public abstract class Stage : Grid
         int last = _parts.Count > 0 ? _parts.Max(p => p.Order) : 0;
         foreach (var part in _parts) part.Wait = PartStagger * (_pulled ? last - part.Order : part.Order);
         Settle(0.9);
+        _handled = Math.Max(_handled, 0.9);
+        _partsMoving = true;
         Wake();
     }
 
     // --- frames ---
 
+    // Where things stand, for the one place that decides how often to draw.
+    private SceneMoment Moment => new(
+        Seen: IsVisible && !Motion.Suspended, Permitted: Motion.Permitted, Mode: Motion.Mode, Focused: Motion.Focused,
+        Travel: Motion.Profile.Travel, Spin: Options.Spin, Pace: Options.Pace, Drifting: Drifting,
+        Handled: _dragFrom is not null || _handled > 0 || _partsMoving, Settling: _settleLeft > 0);
+
     // A style in which nothing slides gets each sample as one finished picture, like motion off.
-    private bool MayAnimate => IsVisible && Motion.Profile.Travel && (Motion.Active || Motion.Permitted && Options.Spin == "always");
+    private bool MayAnimate => FramePacing.MayAnimate(Moment);
 
     // Whether fans and wires keep moving between readings. "While focused" means this window, even when the
     // rest of the dashboard is allowed to animate in the background.
-    private bool Spinning => Options.Spin switch { "always" => true, "focused" => Motion.Focused, _ => false };
+    private bool Spinning => FramePacing.Spinning(Moment);
+
+    private bool Still => Options.Pace == "still";
 
     // Whether the camera moves by itself. That needs frames too, but says nothing about the fans.
-    private bool Drifting => Motion.Profile.Ambient || TurnSpeed > 0;
+    private bool Drifting => !Still && (Motion.Profile.Ambient || TurnSpeed > 0);
 
     // Degrees a second.
     private double TurnSpeed => Options.Turntable switch { "slow" => 6, "fast" => 18, _ => 0 };
@@ -518,22 +537,45 @@ public abstract class Stage : Grid
 
     private void Wake()
     {
-        if (!IsVisible)
+        var moment = Moment;
+        if (!moment.Seen)
         {
+            // Nobody can see it: nothing is drawn, and the next reading after it is seen again puts it right.
             StopTicking();
             return;
         }
-        if (!MayAnimate)
+        int pace = FramePacing.FramesPerSecond(moment);
+        if (pace == 0)
         {
-            // Motion is off: one frame, everything in place.
+            // Motion is off, or there is nothing to move: one frame, everything in place.
             StopTicking();
             Land(0);
             return;
         }
-        if (_ticking) return;
-        _ticking = true;
+        Drive(pace);
+    }
+
+    /// <summary>
+    /// Asks for frames at this pace. Up to <see cref="FramePacing.TimerUpTo"/> a second a timer does, so the app
+    /// is woken only for the pictures it makes; above that the display's own beat does, which is the only way to
+    /// be smooth, and costs a call for every frame of the display.
+    /// </summary>
+    private void Drive(int pace)
+    {
+        if (pace == _pace) return;
+        StopTicking();
+        _pace = pace;
         _lastFrame = TimeSpan.Zero;
-        CompositionTarget.Rendering += Tick;
+        if (pace > FramePacing.TimerUpTo)
+        {
+            CompositionTarget.Rendering += OnDisplayFrame;
+            return;
+        }
+        _timer ??= new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render);
+        _timer.Tick -= OnTimer;
+        _timer.Tick += OnTimer;
+        _timer.Interval = TimeSpan.FromSeconds(1.0 / pace);
+        _timer.Start();
     }
 
     /// <summary>Puts everything exactly where it belongs and draws that.</summary>
@@ -554,40 +596,62 @@ public abstract class Stage : Grid
 
     private void StopTicking()
     {
-        if (!_ticking) return;
-        _ticking = false;
-        CompositionTarget.Rendering -= Tick;
+        if (_pace == 0) return;
+        _pace = 0;
+        CompositionTarget.Rendering -= OnDisplayFrame;
+        _timer?.Stop();
     }
 
+    /// <summary>The user did something to the view: it moves smoothly until it has arrived.</summary>
     private void Nudge()
     {
         Settle(0.6);
+        _handled = Math.Max(_handled, 0.6);
         Wake();
     }
 
-    private void Tick(object? sender, EventArgs e)
+    private void OnTimer(object? sender, EventArgs e)
+    {
+        FrameMeter.CountWoken();
+        Tick(_watch.Elapsed);
+    }
+
+    private void OnDisplayFrame(object? sender, EventArgs e)
+    {
+        FrameMeter.CountWoken();
+        TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
+        if (_lastFrame != TimeSpan.Zero && (now - _lastFrame).TotalSeconds < 1 / MaxFramesPerSecond) return;
+        Tick(now);
+    }
+
+    private void Tick(TimeSpan now)
     {
         if (!MayAnimate)
         {
             StopTicking();
-            Wake(); // lands everything where it belongs
+            Wake(); // lands everything where it belongs, or leaves it be while nobody can see it
             return;
         }
-        TimeSpan now = ((RenderingEventArgs)e).RenderingTime;
-        if (_lastFrame != TimeSpan.Zero && (now - _lastFrame).TotalSeconds < 1 / MaxFramesPerSecond) return;
         if (_lastFrame != TimeSpan.Zero) DrawnGaps?.Add((now - _lastFrame).TotalMilliseconds);
-        double dt = _lastFrame == TimeSpan.Zero ? 1.0 / 60 : Math.Min((now - _lastFrame).TotalSeconds, 0.1);
+        double dt = _lastFrame == TimeSpan.Zero ? 1.0 / Math.Max(_pace, 60) : Math.Min((now - _lastFrame).TotalSeconds, 0.1);
         _lastFrame = now;
 
-        bool moving = MoveParts(dt);
+        _partsMoving = MoveParts(dt);
         _settleLeft = Math.Max(0, _settleLeft - dt);
-        if (!Spinning && !Drifting && _settleLeft <= 0 && !moving)
+        _handled = Math.Max(0, _handled - dt);
+        // The camera on its way somewhere is the user's doing too, however long it takes to arrive.
+        if (Math.Abs(_wantYaw - _yaw) > 0.05 || Math.Abs(_wantPitch - _pitch) > 0.05 || Math.Abs(_wantZoom - _zoom) > 0.002 || (_wantPan - _pan).Length > 0.01)
+            _handled = Math.Max(_handled, TurnSpeed > 0 && _dragFrom is null && _restless <= 0 ? 0 : 0.05);
+        int pace = FramePacing.FramesPerSecond(Moment);
+        if (pace == 0)
         {
             // Still again until the next sample: finish the move exactly, then stop asking for frames.
             Land(dt);
             StopTicking();
             return;
         }
+        FrameMeter.CountDrawn();
+        Drive(pace);
         Pace = Spinning ? 1 : Math.Sin(Math.PI * Math.Clamp(_settleLeft / _settleLong, 0, 1));
 
         Clock += dt;

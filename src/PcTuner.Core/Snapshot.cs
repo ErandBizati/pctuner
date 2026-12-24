@@ -248,12 +248,38 @@ public sealed class ProcessInfo
     public double? BusiestThreadPercent { get; set; }
 }
 
-/// <summary>The collector's own cost, so the overhead budget is visible at all times.</summary>
+/// <summary>The collector's own cost, and the dashboards', so the overhead budget is visible at all times.</summary>
 public sealed class SelfInfo
 {
+    /// <summary>The file name every dashboard window runs as.</summary>
+    public const string DashboardName = "PcTuner.App.exe";
+
     public double CpuPercent { get; set; }
     public long WorkingSetBytes { get; set; }
     public double SampleMilliseconds { get; set; }
+
+    /// <summary>
+    /// What each open dashboard costs, read by the same samplers as every other process: a window finds itself
+    /// here by its process id. Kept apart from the list of processes because that list holds only the heaviest,
+    /// and a dashboard that is doing its job is not among them. Null from a collector older than this.
+    /// </summary>
+    public List<OwnWindow>? Windows { get; set; }
+
+    /// <summary>The dashboards among these processes, with what each uses.</summary>
+    public static List<OwnWindow> WindowsAmong(IEnumerable<ProcessInfo> processes) =>
+        [.. processes.Where(p => string.Equals(p.Name, DashboardName, StringComparison.OrdinalIgnoreCase))
+            .Select(p => new OwnWindow { Pid = p.Pid, CpuPercent = p.CpuPercent, GpuPercent = p.GpuPercent, WorkingSetBytes = p.WorkingSetBytes })];
+}
+
+/// <summary>One dashboard window's own use of the PC.</summary>
+public sealed class OwnWindow
+{
+    public int Pid { get; set; }
+    /// <summary>Share of all processor threads.</summary>
+    public double CpuPercent { get; set; }
+    /// <summary>Share of the graphics card's busiest engine, as for any process.</summary>
+    public double GpuPercent { get; set; }
+    public long WorkingSetBytes { get; set; }
 }
 
 public static class SnapshotJson
