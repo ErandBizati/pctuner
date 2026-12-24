@@ -195,6 +195,23 @@ public static class Occlusion
     /// </summary>
     public static Box Maximized(Box work) => work.Bottom - work.Top > 1 ? work with { Bottom = work.Bottom - 1 } : work;
 
+    /// <summary>
+    /// Where a maximized window should stand on this monitor, or null to leave it to Windows.
+    ///
+    /// Windows reads the size an app asks for as if it were meant for the primary monitor: in a direction in
+    /// which it is at least the primary monitor's size, the difference between the two monitors is added. On
+    /// a monitor that is the primary one, or no larger than it in either direction, the size asked for is
+    /// used as it is (the one direction that can match, an equal width, has nothing added). On a monitor
+    /// larger than the primary one a size "one row short" cannot be asked for at all: it would come out
+    /// larger than the monitor. There Windows' own maximized size is kept: right, at the old cost of touching
+    /// the neighbours. Reasoned from Windows' documented rule; only monitors of one size were there to try.
+    /// </summary>
+    public static Box? MaximizedOn(Box monitor, Box work, bool primary, int primaryWidth, int primaryHeight)
+    {
+        bool fits = primary || monitor.Right - monitor.Left <= primaryWidth && monitor.Bottom - monitor.Top <= primaryHeight;
+        return fits ? Maximized(work) : null;
+    }
+
     /// <summary>Adds to <paramref name="into"/> the parts of <paramref name="piece"/> that <paramref name="cover"/> does not hide: up to four.</summary>
     private static void Subtract(Box piece, Box cover, List<Box> into)
     {

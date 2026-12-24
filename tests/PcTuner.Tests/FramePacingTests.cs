@@ -247,6 +247,25 @@ public class FramePacingTests
         }
     }
 
+    [Fact]
+    public void On_a_monitor_larger_than_the_primary_one_maximizing_is_left_to_windows()
+    {
+        // Windows reads the size asked for against the primary monitor and adds the difference to a larger
+        // one, so "one row short" of a 2560 x 1440 monitor beside a 1920 x 1080 primary would come out
+        // 3200 x 1759. There the answer is left alone.
+        Box primary = new(0, 0, 1920, 1080), primaryWork = new(0, 0, 1920, 1032);
+        Assert.Equal(new Box(0, 0, 1920, 1031), Occlusion.MaximizedOn(primary, primaryWork, primary: true, 1920, 1080));
+        // The same size beside it, and a smaller one: asked for as on the primary.
+        Assert.Equal(new Box(1920, 0, 3840, 1031), Occlusion.MaximizedOn(new(1920, 0, 3840, 1080), new(1920, 0, 3840, 1032), primary: false, 1920, 1080));
+        Assert.Equal(new Box(-1280, 0, 0, 1023), Occlusion.MaximizedOn(new(-1280, 0, 0, 1024), new(-1280, 0, 0, 1024), primary: false, 1920, 1080));
+        // Larger in either direction: Windows' own.
+        Assert.Null(Occlusion.MaximizedOn(new(1920, 0, 4480, 1440), new(1920, 0, 4480, 1392), primary: false, 1920, 1080));
+        Assert.Null(Occlusion.MaximizedOn(new(1920, 0, 5360, 1080), new(1920, 0, 5360, 1032), primary: false, 1920, 1080));
+        Assert.Null(Occlusion.MaximizedOn(new(1920, 0, 3000, 1920), new(1920, 0, 3000, 1872), primary: false, 1920, 1080));
+        // A large primary is the primary: nothing is added to what is asked for on it.
+        Assert.Equal(new Box(0, 0, 3840, 2111), Occlusion.MaximizedOn(new(0, 0, 3840, 2160), new(0, 0, 3840, 2112), primary: true, 3840, 2160));
+    }
+
     // --- settings ---
 
     [Fact]

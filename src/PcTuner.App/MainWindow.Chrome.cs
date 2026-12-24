@@ -99,7 +99,10 @@ public partial class MainWindow
                 if (lParam != 0 && GetMonitorInfo(MonitorFromWindow(window, 2), ref monitor))
                 {
                     var whole = new Occlusion.Box(monitor.Whole.Left, monitor.Whole.Top, monitor.Whole.Right, monitor.Whole.Bottom);
-                    var box = Occlusion.Maximized(new Occlusion.Box(monitor.Work.Left, monitor.Work.Top, monitor.Work.Right, monitor.Work.Bottom));
+                    // SM_CXSCREEN and SM_CYSCREEN: the primary monitor, which Windows measures the answer against.
+                    if (Occlusion.MaximizedOn(whole, new Occlusion.Box(monitor.Work.Left, monitor.Work.Top, monitor.Work.Right, monitor.Work.Bottom),
+                            (monitor.Flags & 1) != 0, GetSystemMetrics(0), GetSystemMetrics(1)) is not { } box)
+                        return IntPtr.Zero; // a monitor larger than the primary one: Windows' own size stands
                     // How large is asked in pixels; where, from the corner of the monitor.
                     Marshal.WriteInt32(lParam, 8, box.Right - box.Left);
                     Marshal.WriteInt32(lParam, 12, box.Bottom - box.Top);

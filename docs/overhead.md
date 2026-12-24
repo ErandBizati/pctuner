@@ -81,7 +81,12 @@ What these numbers do and do not say:
   window processor time of its own.
 - **Maximizing one row short was tried on four monitors of the same size and scale.** Monitors of mixed
   sizes or scaling were not available. Where it does not hold, the window touches its neighbours again and
-  costs as before; the layout follows the real overhang either way.
+  costs as before; the layout follows the real overhang either way. On a monitor larger than the primary
+  one it is not attempted: Windows reads the size an app asks for against the primary monitor and adds the
+  difference, so a size one row short could not be asked for there, and Windows' own maximized size is
+  kept. That is reasoned from Windows' documented rule and tested as a rule, not tried on such a desk.
+  Twenty rounds of maximize and restore on each of two monitors left the restored window exactly where it
+  was, and the maximized one inside its monitor (1920 x 1031 on a 1920 x 1032 working area).
 - **The floor.** With the defaults and the Cockpit in the focused window the cost is about 3% of the graphics
   card, at or just over the 3% aimed for; it is under 2% in the background with fans Always, 0.3% in the
   background with the defaults, 0.05% when the window seems covered, and nothing when it is minimised. Going lower while fans still turn
