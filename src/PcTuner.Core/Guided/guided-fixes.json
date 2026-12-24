@@ -214,8 +214,8 @@
         {
           "id": "pctuner-drawing",
           "title": "If PcTuner is in the list, give its drawing a rest",
-          "do": "Switch PcTuner to the Details view, or minimise its window while you do not need it. Its fans, wires and turntable can also be stilled in Customize, under Movement.",
-          "pointsTo": "PcTuner's own animated drawing was a good part of it. Less movement, another view or a minimised window keeps it down."
+          "do": "Look at PcTuner's own row in the list first: if its share is a few percent or less, this step changes little. If it is more, open Customize and, under MOVEMENT, set \"How smoothly\" to Calm or Still. Switching to the Details view, or minimising the window while you do not need it, stops the drawing altogether.",
+          "pointsTo": "PcTuner's own animated drawing was a good part of it. The Calm or Still pace, another view or a minimised window keeps it down."
         },
         {
           "id": "browser-tab",

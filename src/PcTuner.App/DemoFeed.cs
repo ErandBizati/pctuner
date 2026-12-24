@@ -53,7 +53,7 @@ public static class DemoFeed
 
     /// <summary>
     /// Plays a quiet desktop for the whole script (<c>--demo-idle</c>): no game, and the graphics card busy all
-    /// the same with an animated wallpaper, PcTuner's own drawing and the desktop compositor. For pictures of
+    /// the same with an animated wallpaper and the desktop compositor, and PcTuner's own window a small third. For pictures of
     /// "what is using it", and for trying the finding and its step-by-step fix.
     /// </summary>
     public static bool Idle { get; set; }
@@ -135,13 +135,14 @@ public static class DemoFeed
             Process(11, "Discord.exe", heavyCpu ? 9 : gaming ? 9 + wave : 1.6 + 0.2 * wave, idle ? 0.4 : 0, 1.1, 0.2),
             Process(12, "Encoder.exe", encoderCpu, gaming ? 3 : 0, 3.1, 0.1, encode: heavyCpu ? 22 : 0),
             // On the quiet desktop the wallpaper plays a video: most of its use is on the decode engine, as on a real PC.
-            Process(13, "wallpaper64.exe", idle ? 2.9 + 0.2 * wave : 1.8 + 0.3 * wave, idle ? 10 + 0.5 * wave : gaming ? 31 : 3, 0.5, 0.3, decode: idle ? 24 + wave : 0),
-            Process(14, "dwm.exe", idle ? 1.4 + 0.1 * wave : gaming ? 2.6 + 0.5 * wave : 0.9, idle ? 19 + 0.5 * wave : gaming ? 3 : 2, 0.3, 0.3),
+            Process(13, "wallpaper64.exe", idle ? 2.9 + 0.2 * wave : 1.8 + 0.3 * wave, idle ? 14 + 0.5 * wave : gaming ? 31 : 3, 0.5, 0.3, decode: idle ? 24 + wave : 0),
+            Process(14, "dwm.exe", idle ? 1.4 + 0.1 * wave : gaming ? 2.6 + 0.5 * wave : 0.9, idle ? 16 + 0.5 * wave : gaming ? 3 : 2, 0.3, 0.3),
             Process(15, "System", gaming ? 2.1 + 0.4 * wave : 0.6, 0.4, 0, 0),
             Process(16, "browser.exe", idle ? 4.6 + 0.6 * wave : 1.2 + 0.6 * wave, idle ? 1.2 : 0.5, 2.4, 0.4),
             Process(17, "steamwebhelper.exe", 0.6, 0, 0.7, 0.2),
         };
-        if (idle) processes.Add(Process(18, "PcTuner.App.exe", 2.2 + 0.2 * wave, 20 + 0.5 * wave, 0.3, 0.25));
+        // PcTuner's own window as it measures in front at its default pace (Calm): about 3% of the 3D engine.
+        if (idle) processes.Add(Process(18, "PcTuner.App.exe", 1.3 + 0.1 * wave, 3.2 + 0.2 * wave, 0.3, 0.25));
         if (gaming) processes.Add(Process(10, "Starfall.exe", heavyCpu ? 52 : 22 + 2 * wave, gpu - 39, 11.8, 5.0));
         var programs = Programs(t, gaming, wave);
         var use = Use(processes, programs, cpu, idle ? "PcTuner.App.exe" : gaming ? "Starfall.exe" : "browser.exe");

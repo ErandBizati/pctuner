@@ -51,9 +51,13 @@ public static class WhyBuilder
 
     // --- the graphics card ---
 
+    /// <summary>The card whose driver figures are quoted: the one that was clicked, else the main one.</summary>
+    private static GpuInfo? Card(Snapshot s, WhyContext context) =>
+        context.Card >= 0 && context.Card < s.Gpus.Count ? s.Gpus[context.Card] : RuleContext.MainGpu(s);
+
     private static WhyReport Graphics(Snapshot s, WhyContext context)
     {
-        var gpu = RuleContext.MainGpu(s);
+        var gpu = Card(s, context);
         if (s.Use is not { } use)
             return new WhyReport { Part = WhyPart.Graphics, Headline = gpu is null ? "" : $"The graphics driver reports {N(gpu.UtilPercent)}% load.", Missing = NoUse };
 
@@ -88,6 +92,7 @@ public static class WhyBuilder
             var detail = new List<string> { GpuEngines.Short((GpuEngineKind)kind) };
             for (int k = 0; k < GpuEngines.Kinds; k++)
                 if (k != kind && GpuEngines.At(p.Engines, k) >= 1) detail.Add($"{GpuEngines.Short((GpuEngineKind)k)} {N(p.Engines![k])}%");
+            if (p.Processes > 1) detail.Add($"{p.Processes} processes");
             if (Minute(use) && Math.Abs(p.GpuMinute - percent) >= 2) detail.Add($"last minute {N(p.GpuMinute)}%");
             if (p.VramBytes >= 64 * Mb) detail.Add($"{Bytes(p.VramBytes)} of the card's memory");
             return new WhyUser(p.Name, context.Catalog.Label(p.Name), percent, percent / scale, $"{N(percent)}%", string.Join("  ·  ", detail), Tags(p.Name, s, use, context));
@@ -96,7 +101,8 @@ public static class WhyBuilder
         string remainder = "";
         if (card.Kind >= 0 && users.Count > 0)
         {
-            double listed = ranked.Sum(p => GpuEngines.At(p.Engines, card.Kind));
+            // Each figure is steadied by itself, so for a moment after a program starts they can add up to a little more than the total.
+            double listed = Math.Min(card.Total, ranked.Sum(p => GpuEngines.At(p.Engines, card.Kind)));
             string engine = GpuEngines.Short((GpuEngineKind)card.Kind);
             remainder = $"Each figure is the program's busiest engine, as Task Manager shows it. On the {engine} engine the programs listed add up to {N(listed)} of {N(card.Total)}%"
                         + (card.Total - listed >= 1 ? $"; other programs use the other {N(card.Total - listed)}%." : ".");
@@ -123,7 +129,7 @@ public static class WhyBuilder
 
     private static WhyReport GraphicsMemory(Snapshot s, WhyContext context)
     {
-        var gpu = RuleContext.MainGpu(s);
+        var gpu = Card(s, context);
         string headline = gpu is { VramTotalBytes: > 0 }
             ? $"{Bytes(gpu.VramUsedBytes)} of the card's {Bytes(gpu.VramTotalBytes)} of memory is in use ({N(100.0 * gpu.VramUsedBytes / gpu.VramTotalBytes)}%)."
             : "";
@@ -359,10 +365,22 @@ public static class WhyBuilder
             lines.Add(new WhyLine(subject.Label, Fill(general.Why, subject, EngineOf(general.Engine, subject)), general.Basis));
         foreach (var extra in fitting.Where(e => e.Adds))
             lines.Add(new WhyLine(subject.Label, Fill(extra.Why, subject, EngineOf(extra.Engine, subject)), extra.Basis));
+        // A catalog that could not be read has no line for anyone: the measurement is still said, in plain words.
+        if (lines.Count == 0 && Plain(part) is { } plain) lines.Add(new WhyLine(subject.Label, Fill(plain, subject, subject.Kind), "by measurement"));
         return lines;
 
         static int Specific(EvidenceLine e) => (e.Engine.Length > 0 ? 2 : 0) + (e.Family.Length > 0 ? 2 : 0) + (e.Focus.Length > 0 ? 1 : 0);
     }
+
+    /// <summary>What is said of a program when the catalog has nothing at all for the part.</summary>
+    private static string? Plain(string part) => part switch
+    {
+        "gpu" => "{label} is using the {engine} ({share}). PcTuner has no description of this program.",
+        "vram" => "{label} holds {memory} of the card's memory. PcTuner has no description of this program.",
+        "cpu" => "{label} is using {share} of the processor. PcTuner has no description of this program.",
+        "memory" => "{label} holds {memory}. PcTuner has no description of this program.",
+        _ => null,
+    };
 
     private static void Suggest(string part, Subject subject, List<WhySuggestion> into)
     {

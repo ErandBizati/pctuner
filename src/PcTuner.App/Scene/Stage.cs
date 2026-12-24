@@ -541,7 +541,9 @@ public abstract class Stage : Grid
         if (!moment.Seen)
         {
             // Nobody can see it: nothing is drawn, and the next reading after it is seen again puts it right.
+            // Except for the one picture now and then while it only seems covered.
             StopTicking();
+            if (Motion.Glimpse && IsVisible) Land(0);
             return;
         }
         int pace = FramePacing.FramesPerSecond(moment);

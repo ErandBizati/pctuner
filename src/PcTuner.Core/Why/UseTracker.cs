@@ -32,12 +32,29 @@ public sealed class UseTracker
         public bool Primed, UsedCard;
     }
 
+    /// <summary>One dashboard window, by process id: steadied exactly as the programs are, so the footer and the panel say the same.</summary>
+    private sealed class Window
+    {
+        public double Cpu;
+        public long WorkingSet;
+        public readonly double[] Engines = new double[GpuEngines.Kinds];
+        public bool Primed, Seen;
+    }
+
+    private readonly Dictionary<int, Window> _windows = [];
     private readonly Dictionary<string, State> _programs = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<State> _ranked = [];
     private readonly HashSet<State> _chosen = [];
     private readonly double[] _engines = new double[GpuEngines.Kinds], _enginesMinute = new double[GpuEngines.Kinds];
     private double _cpuPrograms, _cpuProgramsMinute, _cpuMinute, _watched;
     private bool _primed;
+
+    /// <summary>
+    /// What each open dashboard window uses, from the same pass and steadied over the same few seconds as
+    /// <see cref="UseInfo.Programs"/>: with one window open, its figures here are the figures of the
+    /// "PcTuner" row in the panels. The graphics figure is its busiest engine, as for every program.
+    /// </summary>
+    public List<OwnWindow> Windows { get; private set; } = [];
 
     /// <param name="all">Every running process, before the list is cut down.</param>
     /// <param name="cpuTotal">The processor as a whole, in percent.</param>
@@ -53,6 +70,8 @@ public sealed class UseTracker
             Array.Clear(state.EnginesNow);
         }
 
+        double now = _primed ? Weight(elapsed, NowSeconds) : 1, minute = _primed ? Weight(elapsed, MinuteSeconds) : 1;
+        foreach (var window in _windows.Values) window.Seen = false;
         string foreground = "";
         foreach (var p in all)
         {
@@ -66,14 +85,24 @@ public sealed class UseTracker
                 for (int k = 0; k < engines.Length && k < GpuEngines.Kinds; k++) state.EnginesNow[k] += engines[k];
             }
             if (p.Pid == foregroundPid && foregroundPid != 0) foreground = p.Name;
+            if (p.Name.Equals(SelfInfo.DashboardName, StringComparison.OrdinalIgnoreCase)) ObserveWindow(p, now);
         }
+        Windows = [];
+        foreach (var (pid, window) in _windows)
+        {
+            if (!window.Seen) _windows.Remove(pid); // closed; a process id used again starts afresh
+            else Windows.Add(new OwnWindow { Pid = pid, CpuPercent = Math.Round(window.Cpu, 2), GpuPercent = Math.Round(Busiest(window.Engines), 2), WorkingSetBytes = window.WorkingSet });
+        }
+        Windows.Sort((a, b) => a.Pid.CompareTo(b.Pid));
 
-        double now = _primed ? Weight(elapsed, NowSeconds) : 1, minute = _primed ? Weight(elapsed, MinuteSeconds) : 1;
         double cpuPrograms = 0;
         Span<double> totals = stackalloc double[GpuEngines.Kinds];
         List<string>? forget = null;
         foreach (var state in _programs.Values)
         {
+            // One program's processes on several engines of a kind, or on two graphics cards, can add up to
+            // more than the whole of it. A share of an engine is never said to be over 100%.
+            for (int k = 0; k < GpuEngines.Kinds; k++) state.EnginesNow[k] = Math.Min(100, state.EnginesNow[k]);
             // A program seen for the first time starts at what it reads, not at zero climbing up.
             double mine = state.Primed ? now : 1, mineMinute = state.Primed ? minute : 1;
             state.Primed = true;
@@ -104,6 +133,7 @@ public sealed class UseTracker
         bool cardUsed = false;
         for (int k = 0; k < GpuEngines.Kinds; k++)
         {
+            totals[k] = Math.Min(100, totals[k]);
             _engines[k] += now * (totals[k] - _engines[k]);
             _enginesMinute[k] += minute * (totals[k] - _enginesMinute[k]);
             cardUsed |= _enginesMinute[k] >= 0.005 || _engines[k] >= 0.005;
@@ -133,6 +163,17 @@ public sealed class UseTracker
             });
         }
         return info;
+    }
+
+    private void ObserveWindow(ProcessInfo p, double now)
+    {
+        if (!_windows.TryGetValue(p.Pid, out var window)) _windows[p.Pid] = window = new Window();
+        double mine = window.Primed ? now : 1;
+        window.Primed = window.Seen = true;
+        window.Cpu += mine * (p.CpuPercent - window.Cpu);
+        window.WorkingSet = p.WorkingSetBytes;
+        for (int k = 0; k < GpuEngines.Kinds; k++)
+            window.Engines[k] += mine * (Math.Min(100, GpuEngines.At(p.GpuEngines, k)) - window.Engines[k]);
     }
 
     private void Choose(Func<State, double> by, double atLeast)

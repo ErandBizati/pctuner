@@ -139,6 +139,47 @@ public class FramePacingTests
         Assert.Equal(expected, FramePacing.Step(wanted, period), 9);
     }
 
+    // --- whether anyone can see it ---
+
+    [Fact]
+    public void A_window_in_use_is_never_taken_for_hidden()
+    {
+        var plain = new Presence.Signs(Minimised: false, Cloaked: false, DisplayOff: false, Locked: false, Covered: false, Remote: false, Touched: false);
+        Assert.Equal(Presence.Sight.Seen, Presence.Of(plain));
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { Minimised = true }));
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { Cloaked = true }));
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { DisplayOff = true }));
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { Locked = true }));
+        Assert.Equal(Presence.Sight.Covered, Presence.Of(plain with { Covered = true }));
+
+        // The pointer or the keyboard used inside it settles it, whatever a notice or the outlines of other windows said.
+        Assert.Equal(Presence.Sight.Seen, Presence.Of(plain with { Covered = true, Touched = true }));
+        Assert.Equal(Presence.Sight.Seen, Presence.Of(plain with { DisplayOff = true, Locked = true, Touched = true }));
+        // Minimised and another desktop are certain: nothing can be used in a window that is not on the screen.
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { Minimised = true, Touched = true }));
+
+        // In a remote session the display that is off is the one on the desk, not the one being looked at.
+        Assert.Equal(Presence.Sight.Seen, Presence.Of(plain with { DisplayOff = true, Remote = true }));
+        Assert.Equal(Presence.Sight.Unseen, Presence.Of(plain with { Locked = true, Remote = true }));
+    }
+
+    [Fact]
+    public void A_covered_window_still_shows_one_reading_in_five()
+    {
+        // Covered is worked out from outlines and styles, which is not proof: a picture that is at most five
+        // seconds old is the price of being wrong, and a fifth of one picture a second is the price of being right.
+        int shown = 0, heldBack = 0;
+        for (int reading = 0; reading < 20; reading++)
+        {
+            if (Presence.Glimpse(Presence.Sight.Covered, heldBack)) { shown++; heldBack = 0; }
+            else heldBack++;
+        }
+        Assert.Equal(4, shown);
+        // Minimised, another desktop, the display off, locked: none at all, however long.
+        Assert.False(Presence.Glimpse(Presence.Sight.Unseen, 1000));
+        Assert.False(Presence.Glimpse(Presence.Sight.Seen, 1000));
+    }
+
     // --- covered by other windows ---
 
     private static readonly Box Window = new(100, 60, 1700, 960);

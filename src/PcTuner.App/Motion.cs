@@ -62,6 +62,13 @@ public static class Motion
     public static bool Suspended { get; set; }
 
     /// <summary>
+    /// True for the length of one reading being shown although <see cref="Suspended"/> holds: the window only
+    /// seems covered, which cannot be proved, so now and then it is drawn once all the same
+    /// (<see cref="Presence.Glimpse"/>). Nothing animates; everything is put where it belongs.
+    /// </summary>
+    public static bool Glimpse { get; set; }
+
+    /// <summary>
     /// True on battery power and in a remote session: the one where every frame shortens the charge, the other
     /// where every frame is sent over a network. Changes then apply instantly, as with <see cref="Reduced"/>.
     /// </summary>

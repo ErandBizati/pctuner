@@ -28,6 +28,8 @@ public sealed record WhyContext
     public IReadOnlyDictionary<string, string> OnRecord { get; init; } = new Dictionary<string, string>();
     /// <summary>The logical processor that was clicked, or -1 for the processor as a whole.</summary>
     public int Core { get; init; } = -1;
+    /// <summary>The graphics card that was clicked, as its place in <see cref="Snapshot.Gpus"/>; -1 for the main one.</summary>
+    public int Card { get; init; } = -1;
 }
 
 /// <summary>One program in "what is using it".</summary>

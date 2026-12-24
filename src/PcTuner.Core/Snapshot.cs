@@ -287,7 +287,9 @@ public sealed class SelfInfo
     /// <summary>
     /// What each open dashboard costs, read by the same samplers as every other process: a window finds itself
     /// here by its process id. Kept apart from the list of processes because that list holds only the heaviest,
-    /// and a dashboard that is doing its job is not among them. Null from a collector older than this.
+    /// and a dashboard that is doing its job is not among them. Steadied over a few seconds by
+    /// <see cref="Why.UseTracker"/>, like the totals by program, so the footer and the panels agree. Null from
+    /// a collector older than this.
     /// </summary>
     public List<OwnWindow>? Windows { get; set; }
 
@@ -303,7 +305,7 @@ public sealed class OwnWindow
     public int Pid { get; set; }
     /// <summary>Share of all processor threads.</summary>
     public double CpuPercent { get; set; }
-    /// <summary>Share of the graphics card's busiest engine, as for any process.</summary>
+    /// <summary>Its busiest graphics engine, as Task Manager's GPU column shows a process.</summary>
     public double GpuPercent { get; set; }
     public long WorkingSetBytes { get; set; }
 }

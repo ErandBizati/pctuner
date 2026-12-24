@@ -368,7 +368,10 @@ public class WhyTests
         var wallpaper = report.Suggestions[0];
         Assert.Equal("graphics-busy-at-idle", wallpaper.Fix);
         Assert.Contains("(24%)", wallpaper.Effect);
-        Assert.Contains("Customize, Movement", report.Suggestions[1].Text);
+        // It names the setting as Customize shows it: MOVEMENT, "How smoothly", Calm and Still.
+        Assert.Contains("In Customize, under MOVEMENT, set \"How smoothly\" to Calm (the default) or Still.", report.Suggestions[1].Text);
+        Assert.Contains(CockpitChoice("calm"), report.Suggestions[1].Text);
+        Assert.Contains(CockpitChoice("still"), report.Suggestions[1].Text);
         Assert.True(report.Suggestions[2].Note);
         Assert.Equal("display-advanced", report.Suggestions[2].Open);
 
@@ -379,6 +382,95 @@ public class WhyTests
         // Below its level a suggestion is not made at all: there would be nothing to gain.
         var quiet = WhyBuilder.Build(WhyPart.Graphics, Sample(Desktop(wallpaper: 2, tuner: 2, compositor: 4)), new WhyContext());
         Assert.Empty(quiet.Suggestions);
+    }
+
+    [Fact]
+    public void Pctuners_own_window_is_a_suggestion_only_when_its_share_is_notable()
+    {
+        // At the default pace the Cockpit measured about 3% of the card: it is listed, with what it is, and
+        // nothing is suggested about it. At the Full pace (about 7%) the setting is pointed at.
+        var calm = WhyBuilder.Build(WhyPart.Graphics, Sample(Desktop(tuner: 3.2), foreground: 2), new WhyContext());
+        Assert.Contains(calm.Users, u => u.Name == "PcTuner.App.exe" && u.Figure == "3%");
+        Assert.Contains(calm.Why, l => l.Text.StartsWith("This is PcTuner's own window."));
+        Assert.DoesNotContain(calm.Suggestions, x => x.Id == "pctuner-motion");
+
+        var full = WhyBuilder.Build(WhyPart.Graphics, Sample(Desktop(tuner: 7.4), foreground: 2), new WhyContext());
+        var own = full.Suggestions.Single(x => x.Id == "pctuner-motion");
+        Assert.StartsWith("PcTuner's own drawing is using 7.4%.", own.Text);
+        Assert.Equal(["pause-wallpaper", "pctuner-motion", "compositor-is-normal"], full.Suggestions.Select(x => x.Id));
+    }
+
+    private static string CockpitChoice(string id) => id switch { "calm" => "Calm", "still" => "Still", _ => throw new ArgumentException(id) };
+
+    [Fact]
+    public void The_footers_own_share_and_the_panels_row_are_one_figure()
+    {
+        // One window open: what the collector reports for it (the footer) is the program's row in the panel,
+        // from the same pass over the processes and steadied over the same few seconds.
+        var tracker = new UseTracker();
+        UseInfo use = new();
+        double[] readings = [2.0, 9.0, 3.0, 3.5, 1.0, 4.0];
+        foreach (double d3 in readings)
+            use = tracker.Observe([P(1, "wallpaper64.exe", d3: 24), P(2, "PcTuner.App.exe", cpu: d3 / 2, d3: d3)], 15, 2, 1);
+        var row = use.Programs.Single(p => p.Name == "PcTuner.App.exe");
+        var window = Assert.Single(tracker.Windows);
+        Assert.Equal(2, window.Pid);
+        Assert.Equal(row.Gpu, window.GpuPercent);
+        Assert.Equal(row.Cpu, window.CpuPercent);
+        Assert.NotEqual(4.0, window.GpuPercent); // steadied, not the reading of the moment
+
+        // Two windows: each has its own figure, and the row is the two added up, said as two processes.
+        var two = new UseTracker();
+        var both = two.Observe([P(2, "PcTuner.App.exe", d3: 3), P(9, "pctuner.app.exe", d3: 2)], 15, 2, 1);
+        Assert.Equal([3.0, 2.0], two.Windows.Select(w => w.GpuPercent));
+        Assert.Equal(5.0, both.Programs.Single().Gpu);
+        var s = Scenario.Snap(processes: []);
+        s.Use = both;
+        Assert.Contains("2 processes", WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext()).Users.Single().Detail);
+
+        // A window that has closed is gone from the list, and its process id starts afresh if used again.
+        two.Observe([P(2, "PcTuner.App.exe", d3: 3)], 15, 2, 1);
+        Assert.Equal([2], two.Windows.Select(w => w.Pid));
+    }
+
+    [Fact]
+    public void A_share_of_an_engine_is_never_over_a_hundred()
+    {
+        // Two graphics cards, or several engines of one kind: the counters of one program can add up to more.
+        var use = UseOf([P(1, "render.exe", d3: 95), P(2, "render.exe", d3: 90), P(3, "other.exe", d3: 40)]);
+        Assert.Equal(100, use.Programs.Single(p => p.Name == "render.exe").Gpu);
+        Assert.Equal(100, use.GpuEngines[(int)GpuEngineKind.ThreeD]);
+        var s = Scenario.Snap(processes: []);
+        s.Use = use;
+        var report = WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext());
+        Assert.StartsWith("Windows counts 100% of the card's 3D engine in use.", report.Headline);
+        Assert.Contains("add up to 100 of 100%", report.Remainder);
+        Assert.All(report.Users, u => Assert.InRange(u.Share, 0, 1));
+    }
+
+    [Fact]
+    public void Without_a_catalog_every_program_still_gets_a_plain_line()
+    {
+        var bare = new WhyContext { Catalog = WhyCatalog.LoadOrEmpty("{ this is not a catalog") };
+        var card = WhyBuilder.Build(WhyPart.Graphics, Sample(Desktop(), foreground: 2), bare);
+        Assert.Equal("wallpaper64 is using the 3D engine (24%). PcTuner has no description of this program.", card.Why[0].Text);
+        Assert.Equal("by measurement", card.Why[0].Basis);
+        Assert.Empty(card.Suggestions);
+        Assert.NotEmpty(WhyBuilder.Build(WhyPart.Processor, Sample(Desktop(), foreground: 2), bare).Why);
+        Assert.NotEmpty(WhyBuilder.Build(WhyPart.GraphicsMemory, Sample(Desktop(), foreground: 2), bare).Why);
+        Assert.NotEmpty(WhyBuilder.Build(WhyPart.Memory, MemorySample(), bare).Why);
+    }
+
+    [Fact]
+    public void The_drivers_figure_is_the_clicked_cards()
+    {
+        var s = Sample(Desktop(), driver: 42);
+        s.Gpus.Add(new GpuInfo { Name = "Second card", UtilPercent = 7, VramUsedBytes = 1 * Gb, VramTotalBytes = 4 * Gb });
+        int second = s.Gpus.Count - 1;
+        Assert.Contains(WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext { Card = second }).Facts, f => f.StartsWith("The graphics driver's own figure is 7%"));
+        Assert.StartsWith("1.0 GB of the card's 4.0 GB", WhyBuilder.Build(WhyPart.GraphicsMemory, s, new WhyContext { Card = second }).Headline);
+        // A card that is not there (an older sample, a card unplugged) falls back to the main one.
+        Assert.Contains(WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext { Card = 9 }).Facts, f => f.StartsWith("The graphics driver's own figure is 42%"));
     }
 
     [Fact]
@@ -468,11 +560,13 @@ public class WhyTests
         Assert.Equal("e", Assert.Single(some.Evidence).Id);
         Assert.Equal("t", Assert.Single(some.Suggestions).Id); // a page that is not on the fixed list can never be offered
 
-        // With nothing to go on, the list of users and the figures are still there; only the words are missing.
+        // With nothing to go on, the list of users and the figures are still there, each with a plain line
+        // that says what was measured and that PcTuner has no description; nothing is suggested.
         var report = WhyBuilder.Build(WhyPart.Graphics, Sample(Desktop()), new WhyContext { Catalog = WhyCatalog.Empty });
         Assert.Equal(4, report.Users.Count);
         Assert.Equal("dwm", report.Users[2].Label);
-        Assert.Empty(report.Why);
+        Assert.Equal(3, report.Why.Count); // the fourth is under 1%: listed, not explained
+        Assert.All(report.Why, l => Assert.EndsWith("PcTuner has no description of this program.", l.Text));
         Assert.Empty(report.Suggestions);
     }
 
@@ -533,8 +627,10 @@ public class WhyTests
         Assert.Equal(Severity.Info, finding.Severity);
         Assert.Equal("The graphics card is busy with nothing demanding running", finding.Title);
         Assert.Contains("For the last minute Windows has counted about 64% of the card's 3D engine in use", finding.Evidence);
+        Assert.Contains("in use, and PcTuner has detected no game or other heavy graphics program.", finding.Evidence);
         Assert.Contains("Using it now: wallpaper64 24%, PcTuner 20%, Desktop Window Manager 19%: 63 of 64%.", finding.Evidence);
-        Assert.Contains("PcTuner is the window in front, and its own share is counted with the rest.", finding.Evidence);
+        Assert.Contains("PcTuner is the window in front; its own 20% is counted with the rest.", finding.Evidence);
+        Assert.Contains("a video call, a video playing or a recording counts", finding.Advice);
         Assert.Contains("The graphics driver's own load figure is 42%", finding.Evidence);
         Assert.Contains("not a fault", finding.Advice);
         Assert.Equal("", finding.Subject); // about the PC, so it goes on no program's record
@@ -601,6 +697,31 @@ public class WhyTests
     }
 
     [Fact]
+    public void With_pctuner_small_the_finding_is_about_the_others_and_says_how_small()
+    {
+        // The Cockpit at its default pace: about 3% while it has the focus. The card is busy without it.
+        List<ProcessInfo> desk() => [P(1, "wallpaper64.exe", cpu: 2, d3: 28), P(2, "PcTuner.App.exe", cpu: 1, d3: 3), P(3, "dwm.exe", cpu: 1, d3: 17)];
+        var (analyzer, tracker) = Fresh();
+        var clock = T0;
+        var finding = Idle(analyzer, ref clock, tracker, 70, desk, foreground: 2).Find(IdleRules.GraphicsId);
+        Assert.NotNull(finding);
+        Assert.Contains("Using it now: wallpaper64 28%, Desktop Window Manager 17%, PcTuner 3%: 48 of 48%.", finding.Evidence);
+        Assert.Contains("PcTuner is the window in front; its own 3% is counted with the rest.", finding.Evidence);
+
+        // Not drawing at all (another view, or covered): said as under 1%, and the others alone decide.
+        List<ProcessInfo> resting() => [P(1, "wallpaper64.exe", cpu: 2, d3: 28), P(2, "PcTuner.App.exe", cpu: 1, d3: 0.2), P(3, "dwm.exe", cpu: 1, d3: 17)];
+        (analyzer, tracker) = Fresh();
+        clock = T0;
+        Assert.Contains("its own share, under 1%, is counted with the rest.", Idle(analyzer, ref clock, tracker, 70, resting, foreground: 2).Find(IdleRules.GraphicsId)!.Evidence);
+
+        // And PcTuner alone, at any pace it has, is far from the level: no finding about itself.
+        List<ProcessInfo> alone() => [P(2, "PcTuner.App.exe", cpu: 2, d3: 7.4), P(3, "dwm.exe", cpu: 1, d3: 12)];
+        (analyzer, tracker) = Fresh();
+        clock = T0;
+        Assert.Null(Idle(analyzer, ref clock, tracker, 120, alone, foreground: 2).Find(IdleRules.GraphicsId));
+    }
+
+    [Fact]
     public void Looking_at_pctuner_itself_does_not_hide_a_busy_card()
     {
         // The PC this was written for: a wallpaper playing video, the compositor, and PcTuner's own window in front.
@@ -612,7 +733,7 @@ public class WhyTests
         Assert.NotNull(finding);
         Assert.Contains("49% of the card's 3D engine", finding.Evidence);
         Assert.Contains("Using it now: PcTuner 21%, Desktop Window Manager 18%, wallpaper64 10%: 49 of 49%.", finding.Evidence);
-        Assert.Contains("PcTuner is the window in front, and its own share is counted with the rest.", finding.Evidence);
+        Assert.Contains("PcTuner is the window in front; its own 21% is counted with the rest.", finding.Evidence);
         Assert.False(IdleUse.IsFront(UseOf(desk(), foreground: 2), "PcTuner.App.exe"));
         Assert.True(IdleUse.IsFront(UseOf(desk(), foreground: 3), "dwm.exe"));
     }
@@ -803,11 +924,18 @@ public class WhyTests
                 Assert.Contains("PcTuner is the window in front", finding.Evidence);
 
                 var report = WhyBuilder.Build(WhyPart.Graphics, s, new WhyContext());
-                Assert.Equal(["wallpaper64.exe", "PcTuner.App.exe", "dwm.exe"], report.Users.Take(3).Select(u => u.Name));
+                Assert.Equal(["wallpaper64.exe", "dwm.exe", "PcTuner.App.exe"], report.Users.Take(3).Select(u => u.Name));
                 Assert.Equal("pause-wallpaper", report.Suggestions[0].Id);
+                // PcTuner's own window at its default pace is a few percent: listed, and nothing is suggested about it.
+                Assert.InRange(report.Users[2].Value, 2.5, 4);
+                Assert.DoesNotContain(report.Suggestions, x => x.Id == "pctuner-motion");
                 // As on a real desktop: the wallpaper's figure is its video, on another engine than the headline's.
                 Assert.StartsWith("video decode", report.Users[0].Detail);
-                Assert.StartsWith("Windows counts 5", report.Headline);
+                Assert.StartsWith("Windows counts 3", report.Headline);
+
+                // With the wallpaper paused, as the demo's walk pretends, what is left is under the level.
+                double left = IdleUse.OfGraphics(s.Use!).Background - GpuEngines.At(s.Use!.Programs.Single(p => p.Name == "wallpaper64.exe").Engines, 0);
+                Assert.InRange(left, 15, 30 * IdleWatch.ClearRatio - 0.5);
             }
         }
     }

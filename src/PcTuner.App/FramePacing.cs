@@ -85,6 +85,56 @@ public static class FramePacing
     public static double Step(double wanted, double period) => Math.Clamp(wanted, -0.4 * period, 0.4 * period);
 }
 
+/// <summary>
+/// Whether anyone can see the window, decided from what Windows says about it. Kept apart from the calls that
+/// ask Windows, so the rule can be tested: a stale picture in a window someone is looking at is worse than a
+/// picture drawn for nobody, so every sign that can be wrong has something that overrules it.
+/// </summary>
+public static class Presence
+{
+    public enum Sight
+    {
+        /// <summary>It can be seen, or nothing says otherwise.</summary>
+        Seen,
+        /// <summary>
+        /// Other windows seem to cover all of it. That is worked out from their outlines and styles, and a
+        /// window can be see-through without saying so, so this is not proof: a reading is still shown every
+        /// <see cref="GlimpseEvery"/> seconds.
+        /// </summary>
+        Covered,
+        /// <summary>Windows itself says nobody can: minimised, on another desktop, the display off, the session locked.</summary>
+        Unseen,
+    }
+
+    /// <param name="Minimised">The window is minimised.</param>
+    /// <param name="Cloaked">Windows keeps it from the screen (another virtual desktop).</param>
+    /// <param name="DisplayOff">The last word from Windows was that the display is off.</param>
+    /// <param name="Locked">The last word from Windows was that the session is locked.</param>
+    /// <param name="Covered">Opaque windows above it leave none of it showing, as far as their outlines tell.</param>
+    /// <param name="Remote">The session is a remote one: the display that is "off" is not the one being looked at.</param>
+    /// <param name="Touched">The pointer or the keyboard was used inside the window a moment ago.</param>
+    public readonly record struct Signs(bool Minimised, bool Cloaked, bool DisplayOff, bool Locked, bool Covered, bool Remote, bool Touched);
+
+    /// <summary>While only covered, one reading in this many is shown all the same.</summary>
+    public const int GlimpseEvery = 5;
+
+    /// <summary>For how long after the pointer or keyboard was used inside the window it counts as seen whatever else is said.</summary>
+    public const double TouchedSeconds = 3;
+
+    public static Sight Of(in Signs s)
+    {
+        if (s.Minimised || s.Cloaked) return Sight.Unseen;
+        // Someone is using it: whatever said it could not be seen was wrong, or is out of date.
+        if (s.Touched) return Sight.Seen;
+        if (s.Locked || s.DisplayOff && !s.Remote) return Sight.Unseen;
+        return s.Covered ? Sight.Covered : Sight.Seen;
+    }
+
+    /// <summary>Whether a reading is shown although the window counts as hidden: now and then while it is only covered.</summary>
+    /// <param name="heldBack">How many readings in a row were not shown.</param>
+    public static bool Glimpse(Sight sight, int heldBack) => sight == Sight.Covered && heldBack >= GlimpseEvery - 1;
+}
+
 /// <summary>Whether other windows hide this one completely. Plain rectangles, so it can be checked without a desktop.</summary>
 public static class Occlusion
 {

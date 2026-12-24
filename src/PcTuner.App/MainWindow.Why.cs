@@ -28,10 +28,10 @@ public partial class MainWindow
     private StackPanel? _why, _whyFacts, _whyUsers, _whyLines, _whyActions;
     private TextBlock? _whyHeadline, _whyRemainder, _whyUsersTitle, _whyLinesTitle, _whyActionsTitle;
     private WhyPart _whyPart;
-    private int _whyCore;
+    private int _whyCore, _whyCard;
     private List<string> _whyOrder = [];
     private readonly Dictionary<string, WhyRow> _whyRows = new(StringComparer.OrdinalIgnoreCase);
-    private string _whyLinesShape = "", _whyActionsShape = "", _whyFactsShape = "";
+    private string _whyLinesShape = "", _whyActionsShape = "";
     private IReadOnlyList<DisplayMode>? _displays;
     private DateTime _displaysRead;
     private bool _displaysReading;
@@ -64,9 +64,10 @@ public partial class MainWindow
         }
         _whyPart = part;
         _whyCore = part == WhyPart.Processor ? index : -1;
+        _whyCard = part is WhyPart.Graphics or WhyPart.GraphicsMemory ? index : -1;
         _whyOrder = [];
         _whyRows.Clear();
-        _whyLinesShape = _whyActionsShape = _whyFactsShape = "";
+        _whyLinesShape = _whyActionsShape = "";
 
         _why = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         _whyHeadline = Words("", 12.5, "TextBrush", default);
@@ -120,17 +121,19 @@ public partial class MainWindow
         if (_why is null) return;
         var onRecord = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var offender in _ledger?.Offenders ?? []) onRecord.TryAdd(offender.Program, offender.Summary);
-        var report = WhyBuilder.Build(_whyPart, s, new WhyContext { Displays = _displays, OnRecord = onRecord, Core = _whyCore });
+        var report = WhyBuilder.Build(_whyPart, s, new WhyContext { Displays = _displays, OnRecord = onRecord, Core = _whyCore, Card = _whyCard });
 
         _whyHeadline!.Text = report.Headline;
         _whyHeadline.Visibility = Shown(report.Headline.Length > 0);
-        string facts = string.Join("\n", report.Facts);
-        if (facts != _whyFactsShape)
+        // The facts carry figures that change with every reading: their lines are made again only when there
+        // are more or fewer of them, and otherwise written in place.
+        if (_whyFacts!.Children.Count != report.Facts.Count)
         {
-            _whyFactsShape = facts;
-            _whyFacts!.Children.Clear();
-            foreach (string fact in report.Facts) _whyFacts.Children.Add(Words(fact, 11.5, "DimBrush", new Thickness(0, 3, 0, 0)));
+            _whyFacts.Children.Clear();
+            foreach (string _ in report.Facts) _whyFacts.Children.Add(Words("", 11.5, "DimBrush", new Thickness(0, 3, 0, 0)));
         }
+        for (int i = 0; i < report.Facts.Count; i++)
+            if (_whyFacts.Children[i] is TextBlock line && line.Text != report.Facts[i]) line.Text = report.Facts[i];
 
         ShowWhyUsers(report);
         ShowWhyLines(report);

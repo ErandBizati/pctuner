@@ -192,7 +192,13 @@ public sealed class SnapshotCollector : IDisposable
         Guarded("health", () => AddHealth(snapshot, elapsed), elapsed > 0);
         Guarded("program totals", () => snapshot.Programs = _programs.Observe(snapshot.Processes, elapsed), elapsed > 0);
         // Before the list is trimmed as well: who is using the processor and the card, added up by program.
-        Guarded("use by program", () => snapshot.Use = _use.Observe(snapshot.Processes, snapshot.Cpu.TotalPercent, Foreground(), elapsed), elapsed > 0);
+        Guarded("use by program", () =>
+        {
+            snapshot.Use = _use.Observe(snapshot.Processes, snapshot.Cpu.TotalPercent, Foreground(), elapsed);
+            // The footer's "this window" is then the same figure as the window's row in the panels: one pass,
+            // one steadying. Until there are totals, it is the reading of the moment set above.
+            snapshot.Self.Windows = _use.Windows;
+        }, elapsed > 0);
         snapshot.Processes = KeepNotable(snapshot.Processes, PrimaryPid);
         var machine = Machine;
         if (_analyzer is not null) _analyzer.Machine = machine;

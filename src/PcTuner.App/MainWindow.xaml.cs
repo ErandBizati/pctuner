@@ -237,7 +237,25 @@ public partial class MainWindow : Window
             s.Catalog ??= _unshown?.Catalog;
             s.Watches ??= _unshown?.Watches;
             s.Holds ??= _unshown?.Holds;
-            _unshown = s;
+            if (TakeGlimpse())
+            {
+                // Only covered, as far as can be told from outside: one finished picture now and then all the same.
+                _unshown = null;
+                Motion.Glimpse = true;
+                try
+                {
+                    Show(s);
+                }
+                finally
+                {
+                    Motion.Glimpse = false;
+                }
+            }
+            else
+            {
+                _unshown = s;
+                PushCommit(s); // its line stays complete as the others do
+            }
         }
         else Show(s);
         if (_options.FrameLogPath is not null) _updateMs.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -258,7 +276,7 @@ public partial class MainWindow : Window
         if (_view == View.Watch && _received % 5 == 0) DrawWatches();
         if (_view == View.Storage) StorageSample(s);
         if (_view == View.Memory) ShowMemory(s);
-        else CommitHistory.Push(Share(s.Memory.CommitBytes, s.Memory.CommitLimitBytes)); // keeps its line complete
+        else PushCommit(s); // keeps its line complete
 
         // CPU
         CpuName.Text = s.Cpu.Name;

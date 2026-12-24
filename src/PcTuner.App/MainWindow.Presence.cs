@@ -11,7 +11,17 @@ namespace PcTuner.App;
 /// with every reading and whenever its own state changes, and while it cannot be seen it draws nothing at
 /// all: readings are kept (the newest one, and the history lines) and shown the moment it can be seen again.
 ///
-/// Being wrong must be harmless, so every doubt counts as "seen": a window above this one hides it only if
+/// A picture that stands still in a window someone is looking at is worse than one drawn for nobody, so
+/// nothing here is final (the rule is <see cref="Presence"/>):
+///
+/// - covered is worked out from other windows' outlines and styles, which is not proof, so while it is only
+///   covered one reading in five is still shown;
+/// - the pointer or the keyboard used inside the window means it is seen, whatever was said, and a "display
+///   off" or "locked" that was never taken back is forgotten;
+/// - in a remote session the display that is off is not the one being looked at;
+/// - while hidden it looks again every two seconds by itself, readings or no readings.
+///
+/// Every doubt counts as "seen": a window above this one hides it only if
 /// it is an ordinary opaque one (not layered, not click-through, not cut to a shape, not cloaked, not this
 /// app's own, and not composed by its own app unless it is a browser's frame: see
 /// <see cref="Occlusion.Hides"/>). A see-through terminal over the dashboard therefore hides nothing, and
@@ -26,6 +36,10 @@ public partial class MainWindow
     private static Guid _consoleDisplayState = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
 
     private bool _hidden, _displayOff, _locked;
+    private Presence.Sight _sight;
+    private int _heldBack;      // readings in a row that were not shown
+    private long _touchedAt;    // Environment.TickCount64 when the pointer or keyboard was last used in here; 0 for never
+    private System.Windows.Threading.DispatcherTimer? _lookTimer;
     private IntPtr _powerNotice;
     private bool _sessionNotice;
 
@@ -35,8 +49,12 @@ public partial class MainWindow
         // Neither is needed for the rest to work: without them a dark display or a locked session is just not noticed.
         _powerNotice = RegisterPowerSettingNotification(handle, ref _consoleDisplayState, 0);
         _sessionNotice = WTSRegisterSessionNotification(handle, 0);
+        PreviewMouseMove += (_, _) => Touched();
+        PreviewMouseWheel += (_, _) => Touched();
+        PreviewKeyDown += (_, _) => Touched();
         Closed += (_, _) =>
         {
+            _lookTimer?.Stop();
             if (_powerNotice != 0) UnregisterPowerSettingNotification(_powerNotice);
             if (_sessionNotice) WTSUnRegisterSessionNotification(handle);
         };
@@ -68,25 +86,88 @@ public partial class MainWindow
     private void LookAgain()
     {
         var handle = new WindowInteropHelper(this).Handle;
-        bool hidden = WindowState == WindowState.Minimized;
+        var sight = WindowState == WindowState.Minimized ? Presence.Sight.Unseen : Presence.Sight.Seen;
         bool sparing = false;
         // A capture run draws into a picture, not onto the screen: it is neither hidden nor spared by where it happens to stand.
-        if (!hidden && !_options.Unattended && handle != 0)
+        if (sight == Presence.Sight.Seen && !_options.Unattended && handle != 0)
         {
-            hidden = _displayOff || _locked || Cloaked(handle) || CoveredByOthers(handle);
-            sparing = OnBattery() || GetSystemMetrics(0x1000) != 0; // SM_REMOTESESSION
+            bool remote = GetSystemMetrics(0x1000) != 0; // SM_REMOTESESSION
+            bool touched = _touchedAt != 0 && Environment.TickCount64 - _touchedAt < Presence.TouchedSeconds * 1000;
+            sight = Presence.Of(new Presence.Signs(false, Cloaked(handle), _displayOff, _locked, !touched && CoveredByOthers(handle), remote, touched));
+            sparing = OnBattery() || remote;
         }
+        bool hidden = sight != Presence.Sight.Seen;
+        _sight = sight;
         if (hidden == _hidden && sparing == Motion.Sparing) return;
         _hidden = hidden;
+        _heldBack = 0;
         Motion.Suspended = hidden;
         Motion.Sparing = sparing;
         ShowSystemMotion();
         DriftChanged();
+        KeepLooking(hidden);
         if (!hidden && _unshown is { } missed)
         {
             _unshown = null;
             Show(missed);
         }
+    }
+
+    /// <summary>
+    /// The pointer or the keyboard was used inside the window. While it counts as hidden that settles it:
+    /// someone is looking. A dark display or a locked session that was never reported as over is forgotten.
+    /// </summary>
+    private void Touched()
+    {
+        // Noted every time, so a window in use is never taken for hidden between two movements of the pointer.
+        _touchedAt = Environment.TickCount64;
+        if (!_hidden) return;
+        _displayOff = _locked = false;
+        LookAgain();
+    }
+
+    private PcTuner.Core.Snapshot? _commitTaken;
+
+    /// <summary>Adds a reading to the commit line once, whether it is shown at once, held back, or shown later.</summary>
+    private void PushCommit(PcTuner.Core.Snapshot s)
+    {
+        if (ReferenceEquals(s, _commitTaken)) return;
+        _commitTaken = s;
+        CommitHistory.Push(Share(s.Memory.CommitBytes, s.Memory.CommitLimitBytes));
+    }
+
+    /// <summary>
+    /// While hidden, looks again every two seconds without waiting for a reading: readings may have stopped
+    /// (the collector restarting), and what covered the window may have gone without this one being activated.
+    /// </summary>
+    private void KeepLooking(bool hidden)
+    {
+        if (!hidden)
+        {
+            _lookTimer?.Stop();
+            return;
+        }
+        if (_lookTimer is null)
+        {
+            _lookTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+            _lookTimer.Tick += (_, _) => LookAgain();
+        }
+        _lookTimer.Start();
+    }
+
+    /// <summary>
+    /// Whether this reading is shown although the window counts as hidden: one in five while it only seems
+    /// covered (see <see cref="Presence.Glimpse"/>). Counts the readings held back.
+    /// </summary>
+    private bool TakeGlimpse()
+    {
+        if (!Presence.Glimpse(_sight, _heldBack))
+        {
+            _heldBack++;
+            return false;
+        }
+        _heldBack = 0;
+        return true;
     }
 
     private static bool OnBattery() => GetSystemPowerStatus(out var power) && power.AcLine == 0;

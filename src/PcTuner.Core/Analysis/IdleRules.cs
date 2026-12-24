@@ -24,9 +24,9 @@ public static class IdleRules
         string engine = GpuEngines.Words((GpuEngineKind)card.Kind);
         string who = users.Count == 0
             ? "No single program stands out."
-            : $"Using it now: {string.Join(", ", users.Select(u => $"{Name(u.Program.Name)} {u.Percent:0}%"))}: {users.Sum(u => u.Percent):0} of {card.Total:0}%.";
+            : $"Using it now: {string.Join(", ", users.Select(u => $"{Name(u.Program.Name)} {u.Percent:0}%"))}: {Math.Min(card.Total, users.Sum(u => u.Percent)):0} of {card.Total:0}%.";
         string front = IdleUse.Front(use) is { } f && card.Front >= 1 ? $" {Name(f.Name)} is the window in front; the other {card.Background:0}% is in the background."
-            : IdleUse.OwnInFront(use) ? " PcTuner is the window in front, and its own share is counted with the rest." : "";
+            : IdleUse.OwnInFront(use) ? OwnShare(GpuEngines.At(use.Programs.Find(p => p.Name.Equals(IdleUse.Own, StringComparison.OrdinalIgnoreCase))?.Engines, card.Kind)) : "";
         string driver = MainGpu(c.Latest) is { } gpu && Math.Abs(gpu.UtilPercent - card.Total) >= 5
             ? $" The graphics driver's own load figure is {gpu.UtilPercent:0}%; it is counted differently and need not agree."
             : "";
@@ -34,8 +34,8 @@ public static class IdleRules
         {
             Severity = Severity.Info,
             Title = "The graphics card is busy with nothing demanding running",
-            Evidence = $"For {Lasting(c.Idle.GraphicsSeconds)} Windows has counted about {card.Total:0}% of the card's {engine} in use, with no game or other heavy graphics program running. {who}{front}{driver}",
-            Advice = "This is not a fault: each of these is drawing something. Click the graphics card in the Cockpit to see what each one is doing and what can be changed.",
+            Evidence = $"For {Lasting(c.Idle.GraphicsSeconds)} Windows has counted about {card.Total:0}% of the card's {engine} in use, and PcTuner has detected no game or other heavy graphics program. {who}{front}{driver}",
+            Advice = "This is not a fault: each of these is using the card for something, and a video call, a video playing or a recording counts. If it is something you are using, this is expected. Click the graphics card in the Cockpit to see what each one is doing and what can be changed.",
         };
     }
 
@@ -48,14 +48,14 @@ public static class IdleRules
         var users = IdleUse.OnProcessor(use).Where(p => !IdleUse.IsFront(use, p.Name)).Take(Named).ToList();
         string who = users.Count == 0
             ? "It is spread over many programs, none of them large."
-            : $"Using the most: {string.Join(", ", users.Select(u => $"{Name(u.Name)} {u.Cpu:0}%{(u.Processes > 1 ? $" ({u.Processes} processes)" : "")}"))}: {users.Sum(u => u.Cpu):0} of {background:0}%.";
+            : $"Using the most: {string.Join(", ", users.Select(u => $"{Name(u.Name)} {u.Cpu:0}%{(u.Processes > 1 ? $" ({u.Processes} processes)" : "")}"))}: {Math.Min(background, users.Sum(u => u.Cpu)):0} of {background:0}%.";
         return new Finding
         {
             Severity = Severity.Info,
             Title = "The processor is busy in the background",
             Evidence = IdleUse.Front(use) is null
-                ? $"For {Lasting(c.Idle.ProcessorSeconds)} programs have used about {background:0}% of the processor, with no game running. {who}"
-                : $"For {Lasting(c.Idle.ProcessorSeconds)} programs other than the window in front have used about {background:0}% of the processor ({total:0}% with it), with no game running. {who}",
+                ? $"For {Lasting(c.Idle.ProcessorSeconds)} programs have used about {background:0}% of the processor, with no game detected. {who}"
+                : $"For {Lasting(c.Idle.ProcessorSeconds)} programs other than the window in front have used about {background:0}% of the processor ({total:0}% with it), with no game detected. {who}",
             Advice = "If one of them is doing something you asked for, this is expected. Click the processor in the Cockpit to see what each one is and what can be changed.",
         };
     }
@@ -79,6 +79,14 @@ public static class IdleRules
             Advice = "Windows moves what is not being used to the page file when a program needs room, which costs time. Click a memory module in the Cockpit to see what holds it and what can be freed.",
         };
     }
+
+    /// <summary>
+    /// Said when PcTuner's own window is the one in front: its share is in the total, and how much that is.
+    /// With the Cockpit at its default pace that is two or three percent, so the figure is given, not implied.
+    /// </summary>
+    private static string OwnShare(double percent) => percent >= 1
+        ? $" PcTuner is the window in front; its own {percent:0}% is counted with the rest."
+        : " PcTuner is the window in front; its own share, under 1%, is counted with the rest.";
 
     private static string Name(string fileName) => WhyCatalog.Default.ShortLabel(fileName);
 

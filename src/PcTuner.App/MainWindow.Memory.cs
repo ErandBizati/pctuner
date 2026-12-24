@@ -134,7 +134,7 @@ public partial class MainWindow
             null => "Whether the limit can rise could not be read",
         };
         CommitFoot.Text = $"Page file {Gb(m.PageFileUsedBytes)} of {Gb(m.PageFileBytes)} GB used.  {limit}.";
-        CommitHistory.Push(share);
+        PushCommit(s);
         ShowCommitBar(s, programs);
         ShowPrograms(programs);
     }

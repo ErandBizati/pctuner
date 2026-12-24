@@ -36,7 +36,7 @@
       "match": [ "PcTuner.App.exe" ],
       "label": "PcTuner (this window)",
       "family": "pctuner",
-      "gpu": "This is PcTuner's own window. The Cockpit drawing is animated, and drawing it uses the 3D engine while it is on screen.",
+      "gpu": "This is PcTuner's own window. The Cockpit drawing is animated, and drawing it uses the 3D engine while it can be seen. The footer shows this window's own share.",
       "cpu": "This is PcTuner's own window: it redraws when a sample arrives and while the Cockpit drawing moves.",
       "memory": "This is PcTuner's own window."
     },
@@ -264,8 +264,8 @@
       "part": "gpu",
       "family": "pctuner",
       "minShare": 5,
-      "text": "PcTuner's own drawing is using {share}. Switch to another view such as Details, minimise the window, or still its movement (Customize, Movement).",
-      "effect": "Its share falls when the Cockpit drawing is not moving or not on screen."
+      "text": "PcTuner's own drawing is using {share}. In Customize, under MOVEMENT, set \"How smoothly\" to Calm (the default) or Still. Another view such as Details, or a minimised window, draws none of it.",
+      "effect": "Calm makes 16 pictures a second and Still one for each reading; its share follows the number of pictures."
     },
     {
       "id": "browser-background-tab",
