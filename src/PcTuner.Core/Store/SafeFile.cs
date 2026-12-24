@@ -150,8 +150,7 @@ public sealed class SafeFile<T> where T : class
                 file.Flush(flushToDisk: true); // on the disk, not just in Windows' cache, before the swap
             }
 
-            if (File.Exists(_path)) File.Replace(fresh, _path, Backup, ignoreMetadataErrors: true);
-            else File.Move(fresh, _path);
+            SwapIn(fresh);
             return true;
         }
         // ArgumentException covers a path Windows will not take and a number JSON cannot hold (NaN, infinity).
@@ -159,6 +158,36 @@ public sealed class SafeFile<T> where T : class
         {
             Log.Warn($"{System.IO.Path.GetFileName(_path)} could not be saved: {e.Message}");
             return false;
+        }
+    }
+
+    /// <summary>How often the swap is tried before a save is given up, and how long the first wait is; each wait is twice the last.</summary>
+    internal const int SwapAttempts = 6, FirstWaitMilliseconds = 10;
+
+    /// <summary>Waits between two tries of the swap. Replaced in tests, so that they need no real time.</summary>
+    internal Action<int> Wait { get; set; } = Thread.Sleep;
+
+    /// <summary>
+    /// Puts the new copy in the file's place. Another program that has the file, or the backup of a moment
+    /// ago, open at this instant makes Windows refuse the swap, and a virus scanner or the search indexer
+    /// opens every file just after it is written. They let go within milliseconds, so the swap is tried a few
+    /// times (about a third of a second in all) before the save is reported as failed. A refused swap can
+    /// leave the old file already moved to the backup's name, which is why each try looks again.
+    /// </summary>
+    private void SwapIn(string fresh)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (File.Exists(_path)) File.Replace(fresh, _path, Backup, ignoreMetadataErrors: true);
+                else File.Move(fresh, _path);
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < SwapAttempts && File.Exists(fresh))
+            {
+                Wait(FirstWaitMilliseconds << (attempt - 1));
+            }
         }
     }
 

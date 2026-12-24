@@ -77,6 +77,58 @@ public class StoreTests
     }
 
     [Theory]
+    [InlineData("", FileShare.Read)]
+    [InlineData(".bak", FileShare.Read)]
+    [InlineData(".bak", FileShare.ReadWrite | FileShare.Delete)]
+    public void A_save_waits_out_a_program_that_has_the_file_open_for_a_moment(string which, FileShare share)
+    {
+        // A virus scanner or the search indexer opens a file just after it is written. Windows then refuses the
+        // swap, and a save that gave up at once was lost: seen as a history test that failed now and then on a
+        // busy PC (205 saves in a row, each leaving a fresh backup for a scanner to pick up).
+        using var folder = new TempFolder();
+        string path = folder.File("doc.json");
+        var file = new SafeFile<Doc>(path, 1);
+        Assert.True(file.Save(new Doc { Count = 1 }, Noon));
+        Assert.True(file.Save(new Doc { Count = 2 }, Noon));
+
+        var held = new FileStream(path + which, FileMode.Open, FileAccess.Read, share);
+        var waits = new List<int>();
+        file.Wait = milliseconds =>
+        {
+            waits.Add(milliseconds);
+            if (waits.Count == 2) held.Dispose(); // the other program lets go
+        };
+        try
+        {
+            Assert.True(file.Save(new Doc { Count = 3 }, Noon));
+        }
+        finally
+        {
+            held.Dispose();
+        }
+        Assert.Equal([10, 20], waits);
+        Assert.Equal(3, new SafeFile<Doc>(path, 1).Load()!.Count);
+        Assert.False(File.Exists(path + ".new"));
+    }
+
+    [Fact]
+    public void A_save_gives_up_on_a_file_that_stays_held_and_the_old_copy_is_still_there()
+    {
+        using var folder = new TempFolder();
+        string path = folder.File("doc.json");
+        var file = new SafeFile<Doc>(path, 1);
+        Assert.True(file.Save(new Doc { Count = 1 }, Noon));
+
+        int waited = 0;
+        file.Wait = milliseconds => waited += milliseconds;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.False(file.Save(new Doc { Count = 2 }, Noon));
+        Assert.Equal(310, waited); // 10 + 20 + 40 + 80 + 160: about a third of a second, then it is reported
+        Assert.Equal(1, new SafeFile<Doc>(path, 1).Load()!.Count);
+        Assert.True(file.Save(new Doc { Count = 3 }, Noon)); // and the next save is not in the way of itself
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(2)]
     [InlineData(-5)]

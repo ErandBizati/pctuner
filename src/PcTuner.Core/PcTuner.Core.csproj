@@ -13,4 +13,8 @@
     <EmbeddedResource Include="Why\why-catalog.json" LogicalName="PcTuner.Core.Why.why-catalog.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcTuner.Tests" />
+  </ItemGroup>
+
 </Project>
