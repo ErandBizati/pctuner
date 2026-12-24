@@ -76,7 +76,10 @@ What these numbers do and do not say:
 - **Measured again after the two changes were put together** (live data, 1600 x 900 inside one 60 Hz
   monitor, default look, 20 seconds each, the owner's own PcTuner and an animated wallpaper running): 2.8%
   focused at Calm, with the footer reading 2.7 to 2.9% at the same moments; 0.2% with another window focused
-  (one picture per reading); 1.3% with fans Always and another window focused (8 pictures a second). The
+  (one picture per reading); 1.3% with fans Always and another window focused (8 pictures a second). At the
+  Still pace: 0.2% with another window focused and 1.1% focused (12 to 15 seconds each), both one picture
+  per reading; the difference was not taken apart, and the panels' own movement, which plays only in the
+  focused window, is the likely part. The
   processor figures of that run are not used: reading the footer from outside every second cost the
   window processor time of its own.
 - **Maximizing one row short was tried on four monitors of the same size and scale.** Monitors of mixed

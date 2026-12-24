@@ -196,7 +196,7 @@
       "id": "graphics-busy-at-idle",
       "title": "Find what keeps the graphics card busy",
       "findings": [ "gpu-busy-idle" ],
-      "intro": "The graphics card is in use while no game is running. That is not a fault: something is drawing. The steps go through the usual ones; skip any that is not in the list. After each step PcTuner reads again how much of the card programs other than the window in front are using, which takes about fifteen seconds.",
+      "intro": "The graphics card is in use while PcTuner detects no game. That is not a fault: something is drawing. The steps go through the usual ones; skip any that is not in the list. After each step PcTuner reads again how much of the card programs other than the window in front are using, which takes about fifteen seconds.",
       "check": "graphics-idle",
       "steps": [
         {
@@ -230,7 +230,7 @@
       "id": "processor-busy-in-background",
       "title": "Find what keeps the processor busy",
       "findings": [ "cpu-busy-idle" ],
-      "intro": "Programs other than the window in front are using a good part of the processor while no game is running. That is often something wanted: an update, a scan, a backup, a sync. The steps start with finding out. After each one PcTuner reads the processor again, which takes about fifteen seconds.",
+      "intro": "Programs other than the window in front are using a good part of the processor while PcTuner detects no game. That is often something wanted: an update, a scan, a backup, a sync. The steps start with finding out. After each one PcTuner reads the processor again, which takes about fifteen seconds.",
       "check": "processor-idle",
       "steps": [
         {
@@ -265,7 +265,7 @@
       "id": "memory-mostly-in-use",
       "title": "Find what is holding memory",
       "findings": [ "memory-high-idle" ],
-      "intro": "Most of the PC's memory is in use while no game is running. Windows copes by moving what is not being used to the page file, which costs time when it is wanted again. The steps free memory, least disruptive first; PcTuner reads the figure again after each.",
+      "intro": "Most of the PC's memory is in use while PcTuner detects no game. Windows copes by moving what is not being used to the page file, which costs time when it is wanted again. The steps free memory, least disruptive first; PcTuner reads the figure again after each.",
       "check": "memory-idle",
       "steps": [
         {

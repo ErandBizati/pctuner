@@ -112,6 +112,30 @@ public class StoreTests
     }
 
     [Fact]
+    public void A_save_does_not_wait_for_what_will_not_pass()
+    {
+        // A file marked read-only stays so: waiting a third of a second on every save, for stores that save
+        // once a second, would cost far more than the save that fails.
+        using var folder = new TempFolder();
+        string path = folder.File("doc.json");
+        var file = new SafeFile<Doc>(path, 1);
+        Assert.True(file.Save(new Doc { Count = 1 }, Noon));
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        int waits = 0;
+        file.Wait = _ => waits++;
+        try
+        {
+            Assert.False(file.Save(new Doc { Count = 2 }, Noon));
+        }
+        finally
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+        }
+        Assert.Equal(0, waits);
+        Assert.Equal(1, new SafeFile<Doc>(path, 1).Load()!.Count);
+    }
+
+    [Fact]
     public void A_save_gives_up_on_a_file_that_stays_held_and_the_old_copy_is_still_there()
     {
         using var folder = new TempFolder();

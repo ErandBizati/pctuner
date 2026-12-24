@@ -173,6 +173,8 @@ public sealed class SafeFile<T> where T : class
     /// opens every file just after it is written. They let go within milliseconds, so the swap is tried a few
     /// times (about a third of a second in all) before the save is reported as failed. A refused swap can
     /// leave the old file already moved to the backup's name, which is why each try looks again.
+    /// Only a refusal that can pass is waited for (see <see cref="Passing"/>): a file marked read-only or a
+    /// full disk fails at once, as before, so nothing that saves once a second is held up by it.
     /// </summary>
     private void SwapIn(string fresh)
     {
@@ -184,11 +186,30 @@ public sealed class SafeFile<T> where T : class
                 else File.Move(fresh, _path);
                 return;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < SwapAttempts && File.Exists(fresh))
+            catch (Exception e) when (attempt < SwapAttempts && Passing(e) && File.Exists(fresh))
             {
                 Wait(FirstWaitMilliseconds << (attempt - 1));
             }
         }
+    }
+
+    /// <summary>
+    /// Whether a refused swap is of the kind that passes by itself: the file or its backup is in use by another
+    /// program (Windows' errors 32 and 33, and 1175 to 1177 from the replace itself), or access was denied to a
+    /// file that is not marked read-only, which is what Windows answers while another program's delete of it is
+    /// still pending.
+    /// </summary>
+    private bool Passing(Exception e) => e switch
+    {
+        IOException => (e.HResult & 0xFFFF) is 32 or 33 or 1175 or 1176 or 1177,
+        UnauthorizedAccessException => !ReadOnly(_path) && !ReadOnly(Backup),
+        _ => false,
+    };
+
+    private static bool ReadOnly(string path)
+    {
+        try { return File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
     }
 
     private (T? Value, LoadOutcome Outcome) Read(string path)

@@ -272,7 +272,7 @@ public partial class MainWindow
         Pick("Turntable", CockpitSettings.TurntableChoices, _look.Turntable, id => ChangeLook(l => l with { Turntable = id }));
         Switch("Play the opening", _look.Opening, on => ChangeLook(l => l with { Opening = on }));
         Switch("Start put together", _look.StartTogether, on => ChangeLook(l => l with { StartTogether = on }));
-        Note("The motion style Still, and animations set to Off, stop all of this. So do battery power and a remote session, and nothing is drawn while the window is minimised or covered.");
+        Note("The motion style Still, and animations set to Off, stop all of this. So do battery power and a remote session, and nothing is drawn while the window is minimised. Covered completely by other windows, it shows one reading in five.");
 
         Head("THE DRAWING");
         Pick("Spread", CockpitSettings.SpreadChoices, _look.Spread, id => ChangeLook(l => l with { Spread = id }));

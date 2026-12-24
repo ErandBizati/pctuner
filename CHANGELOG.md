@@ -23,15 +23,21 @@ under "Unreleased". Dates are when the work was done.
   windows' outlines and cannot be proved; the pointer or the keyboard used inside the window always counts
   as seen; and while hidden the window looks again every two seconds, readings or no readings.
 - **A maximized PcTuner stops one row of pixels short of the taskbar**, which keeps it on one monitor.
+  On a monitor larger than the primary one Windows' own maximized size is kept: Windows would add the
+  difference between the two monitors to the size asked for. That case follows Windows' documented rule and
+  was not tried on such a desk.
 - **The footer shows the window's own share** of the processor and the graphics card beside the collector's.
   It is the same figure as PcTuner's row in the graphics card's and the processor's panels: one pass over
   the processes, steadied over the same few seconds.
 - **Saving waits out a file that is held for a moment.** A scanner or the search indexer opening one of
   PcTuner's files just as it is replaced made the save fail at once; it is now tried for about a third of a
-  second first.
+  second first. A refusal that will not pass (a file marked read-only) still fails at once.
+- **A picture taken with `--screenshot` waits until the reading is fully shown.** At a calm pace the app is
+  idle between two pictures, and a capture could be half the old reading and half the new; the docs
+  pictures of the Cockpit and the three panels were taken again.
 - **Measured again with the "what is using it" panels in the same build** (live data, 20 seconds each):
   2.8% of the card focused at Calm, 0.2% with another window focused, 1.3% in the background with fans
-  Always, 0.05% covered. The collector's time per sample is unchanged against the build before both changes:
+  Always, 0.05% covered; at the Still pace 0.2% unfocused and 1.1% focused. The collector's time per sample is unchanged against the build before both changes:
   medians of 14.3 to 14.6 ms before and 14.4 to 16.6 ms after over three alternating runs of `--dump 30`.
 - Not checked on a real case: display off, lock, another desktop, battery, a remote session, and the
   pointer overruling a wrong "covered". Whether Calm looks calm has not been judged by a person.

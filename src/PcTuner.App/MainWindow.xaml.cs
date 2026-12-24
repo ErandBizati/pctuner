@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         LookAgain();
         if (_hidden)
         {
-            // Minimised, covered, on another desktop or on a dark display: nothing is drawn (MainWindow.Presence.cs).
+            // Minimised, on another desktop or on a dark display: nothing is drawn. Covered: one reading in five (MainWindow.Presence.cs).
             // These are sent only now and then, so the one held back must not lose them to a later sample without.
             s.Health ??= _unshown?.Health;
             s.Sound ??= _unshown?.Sound;

@@ -225,12 +225,18 @@ public partial class MainWindow
 
         if (_options.ScreenshotPath is { } path && _received == _options.ScreenshotAfter)
         {
-            // Let this sample's layout and render finish before capturing.
-            Dispatcher.BeginInvoke(() =>
+            // Let this sample be shown completely before capturing: a finding makes room and fades in, colours and
+            // the heading change over, for about half a second. Waiting for the app to fall idle used to be enough,
+            // because the drawing asked for every frame until it had settled. At a calm pace the app is idle
+            // between two pictures, and a capture taken then was half the old reading and half the new.
+            var settled = new DispatcherTimer(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(700) };
+            settled.Tick += (_, _) =>
             {
+                settled.Stop();
                 Save(Capture(), path);
                 Close();
-            }, DispatcherPriority.ApplicationIdle);
+            };
+            settled.Start();
         }
 
         if (_options.BurstDir is not null && _received == _options.BurstAfter) StartBurst();

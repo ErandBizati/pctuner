@@ -18,7 +18,8 @@ namespace PcTuner.App.Scene;
 /// When frames are drawn follows the dashboard's motion rules, not the scene's wishes, and how many is
 /// decided in one place, <see cref="FramePacing"/>, because the number of pictures is what the drawing costs:
 ///
-/// - the window cannot be seen (minimised, covered, another desktop, display off): nothing is drawn at all;
+/// - the window cannot be seen (minimised, covered, another desktop, display off): nothing is drawn at all,
+///   but for one finished picture for one reading in five while it only seems covered;
 /// - motion off, or the pace Still: a sample lands, everything jumps to its new place, one frame is drawn;
 /// - otherwise frames are drawn for a short settle after each sample, then the scene is still;
 /// - while things are to keep moving (<see cref="CockpitSettings.Spin"/>: by default, whenever the window has

@@ -74,7 +74,7 @@ public static class IdleRules
         return new Finding
         {
             Severity = Severity.Info,
-            Title = "Memory is mostly in use with no game running",
+            Title = "Memory is mostly in use with no game detected",
             Evidence = $"{Gb(used)} of {Gb(memory.TotalBytes)} GB of RAM is in use ({100.0 * used / memory.TotalBytes:0}%), and has been for {Lasting(c.Idle.MemorySeconds)}. {who}",
             Advice = "Windows moves what is not being used to the page file when a program needs room, which costs time. Click a memory module in the Cockpit to see what holds it and what can be freed.",
         };

@@ -62,7 +62,7 @@ checks are tested against fakes, and the sound check was not run against a broke
 | Quiet the background apps | background processor or graphics load | the finding clears |
 | Find what keeps the graphics card busy | the graphics card is busy with nothing demanding running | the share used by programs other than the window in front |
 | Find what keeps the processor busy | the processor is busy in the background | the same, for the processor |
-| Find what is holding memory | memory is mostly in use with no game running | the share of RAM in use |
+| Find what is holding memory | memory is mostly in use with no game detected | the share of RAM in use |
 
 ## How to add a guided fix
 

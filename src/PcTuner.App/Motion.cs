@@ -20,7 +20,8 @@ namespace PcTuner.App;
 ///   was measured, with the first motion style, at about 1% CPU and 10% of a GPU engine during a game,
 ///   which is the wrong trade for a tool meant to protect performance. The user can change this in settings.
 /// - Motion is always off when Windows' "animation effects" setting is off, on battery power, in a remote
-///   session, and while the window cannot be seen (minimised, covered, another desktop, display off).
+///   session, and while the window cannot be seen (minimised, covered, another desktop, display off). Covered
+///   cannot be proved from outside, so a covered window still shows one reading in five, without motion.
 /// - The Cockpit's drawing is paced by <see cref="FramePacing"/>: each picture of it costs the same, so how
 ///   many are made in a second is decided in one place.
 /// </summary>

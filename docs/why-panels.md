@@ -127,7 +127,7 @@ Three findings use the same figures (levels in `rules.json`):
 |---|---|
 | The graphics card is busy with nothing demanding running | No game or other heavy graphics program is detected, and programs *other than the window in front* have kept an engine of the card above 30% for a minute |
 | The processor is busy in the background | The same, for 25% of the processor |
-| Memory is mostly in use with no game running | No game, and more than 85% of RAM in use for a minute |
+| Memory is mostly in use with no game detected | No game, and more than 85% of RAM in use for a minute |
 
 Each names the top users with their shares and what they add up to. Use by the window in front is not
 counted: watching a video in the browser you are looking at is your own doing. PcTuner's own window is

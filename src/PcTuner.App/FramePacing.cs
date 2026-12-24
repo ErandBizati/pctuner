@@ -1,7 +1,7 @@
 namespace PcTuner.App;
 
 /// <summary>Everything that decides how often the exploded drawing is drawn, at one moment.</summary>
-/// <param name="Seen">The drawing can be seen: its view is open and the window is not minimised, covered, on another desktop or on a display that is off.</param>
+/// <param name="Seen">The drawing can be seen: its view is open and the window is not minimised, covered, on another desktop or on a display that is off (see <see cref="Presence"/> for how sure each of those is; a window that only seems covered is still drawn once for one reading in five).</param>
 /// <param name="Permitted">Animation is allowed at all: on in Windows, not Off in settings, not on battery or a remote session.</param>
 /// <param name="Mode">The user's choice of when animations play.</param>
 /// <param name="Focused">This window has the keyboard.</param>
