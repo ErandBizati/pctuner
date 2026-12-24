@@ -65,8 +65,9 @@ More pictures and what each page shows: [docs/views.md](docs/views.md).
   around. One feature needs more: frame timing only works for accounts in the Performance Log Users group (or
   administrators); without that the app says so and carries on.
 - **It shows its own cost.** The footer of every page gives the collector's processor share, memory and time
-  per sample, live. The budget is under 1% of the processor for collector and dashboard together; the
-  measurements, including the cases that go over, are in [docs/overhead.md](docs/overhead.md).
+  per sample, and this window's own share of the processor and the graphics card, live. The budget is under
+  1% of the processor for collector and dashboard together; the measurements, including the cases that go
+  over, are in [docs/overhead.md](docs/overhead.md).
 - **It never ends a program.** Nothing in the app closes or ends another program's process. *Hold* pauses a
   program you pick and lets it go again; that is the only thing PcTuner does to a program, and only when asked.
 - **It removes only what you pick, to the Recycle Bin, in two presses.** Nothing is selected for you and there

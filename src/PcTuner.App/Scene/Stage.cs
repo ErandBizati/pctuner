@@ -23,7 +23,7 @@ namespace PcTuner.App.Scene;
 /// - otherwise frames are drawn for a short settle after each sample, then the scene is still;
 /// - while things are to keep moving (<see cref="CockpitSettings.Spin"/>: by default, whenever the window has
 ///   the focus) frames are drawn all the time, at the pace chosen (<see cref="CockpitSettings.Pace"/>: by
-///   default 20 a second, 10 in the background);
+///   default 16 a second, 8 in the background);
 /// - <see cref="MotionProfile.Ambient"/> adds a slow sway of the camera.
 ///
 /// Dragging turns the camera, all the way round and underneath; the wheel moves it in or out and the middle
@@ -574,7 +574,7 @@ public abstract class Stage : Grid
         _timer ??= new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render);
         _timer.Tick -= OnTimer;
         _timer.Tick += OnTimer;
-        _timer.Interval = TimeSpan.FromSeconds(1.0 / pace);
+        _timer.Interval = FramePacing.TimerInterval(pace);
         _timer.Start();
     }
 
@@ -583,7 +583,8 @@ public abstract class Stage : Grid
     {
         _yaw = _wantYaw; _pitch = _wantPitch; _zoom = _wantZoom; _pan = _wantPan;
         _sway = _swayShare = 0;
-        _settleLeft = 0;
+        _settleLeft = _handled = 0;
+        _partsMoving = false;
         foreach (var part in _parts)
         {
             (part.Out, part.Speed, part.Wait) = (_pulled ? 1 : 0, 0, 0);

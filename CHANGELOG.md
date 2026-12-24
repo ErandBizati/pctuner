@@ -5,6 +5,25 @@ under "Unreleased". Dates are when the work was done.
 
 ## Unreleased
 
+### 24 December 2026: what the window itself costs
+
+- **The Cockpit no longer takes a fifth of the graphics card.** Task Manager showed PcTuner at 20% GPU on an
+  idle desktop. Measured on the development PC, the same case is now 1.9%, and the default settings in the
+  focused window about 3% (it was 36% maximized on a four-monitor desk). Three causes: every picture of the
+  drawing costs the same and it was drawn 64 to 72 times a second, in the background too; a covered window
+  was drawn as often as a visible one; and a maximized window overhangs the monitors beside it by its
+  resize border, and WPF draws a window once per monitor it touches. The table is in
+  [docs/overhead.md](docs/overhead.md#the-cockpit-by-pace).
+- **How smoothly** (Customize, MOVEMENT): Calm, the default, draws 16 pictures a second and 8 in the
+  background; Full draws as fast as the display; Still one picture per reading. Turning and zooming stay
+  smooth at every pace. See [docs/motion.md](docs/motion.md#the-cockpits-pace).
+- **Nothing is drawn while nobody can see the window**: minimised, completely covered, on another virtual
+  desktop, display off, session locked. On battery power and in a remote session animations are off.
+- **A maximized PcTuner stops one row of pixels short of the taskbar**, which keeps it on one monitor.
+- **The footer shows the window's own share** of the processor and the graphics card beside the collector's.
+- Not checked on a real case: display off, lock, another desktop, battery, a remote session. Whether Calm
+  looks calm has not been judged by a person.
+
 ### 21 December 2026: sound and device watch, guided fixes
 
 - **Sound and device watch.** The collector flags signs that a sound device has dropped or stopped taking

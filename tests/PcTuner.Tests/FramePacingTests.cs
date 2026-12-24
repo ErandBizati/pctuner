@@ -121,11 +121,17 @@ public class FramePacingTests
         Assert.True(FramePacing.Calm <= FramePacing.TimerUpTo && FramePacing.FullBackground <= FramePacing.TimerUpTo);
         Assert.True(FramePacing.Display > FramePacing.TimerUpTo);
         Assert.True(FramePacing.CalmBackground < FramePacing.Calm && FramePacing.Calm < FramePacing.FullBackground);
+        // Windows' timer ticks every 15.625 ms and rounds a wait up to its next tick: each pace must come out as asked.
+        foreach (int pace in (int[])[FramePacing.Calm, FramePacing.CalmBackground, FramePacing.FullBackground])
+        {
+            double fires = Math.Ceiling(FramePacing.TimerInterval(pace).TotalMilliseconds / 15.625) * 15.625;
+            Assert.Equal(pace, 1000 / fires, 6);
+        }
     }
 
     [Theory]
     [InlineData(5, 40, 5)]      // a slow fan turns as far as its speed says
-    [InlineData(43, 40, 16)]    // a busy one at ten pictures a second would pass the next blade's place: held under half way
+    [InlineData(43, 40, 16)]    // a busy one at eight pictures a second would pass the next blade's place: held under half way
     [InlineData(-43, 40, -16)]  // the other way round too
     [InlineData(0.32, 0.5, 0.2)]
     public void Nothing_that_repeats_steps_past_half_way_to_the_next(double wanted, double period, double expected)

@@ -7,7 +7,7 @@ When the dashboard animates, the motion styles, and how to check motion without 
 ## Motion
 
 The rules are in `src/PcTuner.App/Motion.cs`: everything that changes moves together, briefly, then rests;
-nothing is continuous except the fans and wires of the Cockpit, which Customize can stop; and every transition starts from what is on screen. With the default style an ordinary
+nothing is continuous except the fans and wires of the Cockpit, which Customize can slow or stop (see [The Cockpit's pace](#the-cockpits-pace)); and every transition starts from what is on screen. With the default style an ordinary
 sample's motion is over in about a quarter of a second, the heartbeat ring included. A finding entering takes
 about half a second (the others make room, then it fades in), and so does the all-clear tick. Contact sheets
 of the main transitions are in `docs/motion/`.
@@ -18,7 +18,44 @@ When animations play is a setting (the gear at the top right), saved in `%LOCALA
 - **Always.** For a second monitor you watch while playing; see the cost below.
 - **Off.**
 
-Whatever is chosen, animations are off when Windows' animation effects are off or the window is minimised.
+Whatever is chosen, animations are off when Windows' animation effects are off, on battery power and in a
+remote session. And while nobody can see the window nothing is drawn at all, not even one picture per
+reading: when it is minimised, completely covered by other windows, on another virtual desktop, when the
+display is off or the session locked. Readings are still taken and the history lines stay complete; the
+newest reading is shown the moment the window can be seen again (within a second). The window looks for
+itself once with every reading (`MainWindow.Presence.cs`). Only ordinary opaque windows count as covering
+it: a see-through or click-through one, or one an app composes itself, hides nothing, so the dashboard
+goes on drawing behind those.
+
+## The Cockpit's pace
+
+The exploded drawing is the one thing that moves continuously, and every picture of it costs the same
+whatever changed in it. So what the Cockpit costs is how many pictures are made in a second, and that is one
+rule in one place (`FramePacing.cs`), set in Customize under MOVEMENT, "How smoothly":
+
+| Pace | In the focused window | In the background | While you turn or zoom it |
+|---|---|---|---|
+| Calm (default) | 16 pictures a second | 8 | as fast as the display |
+| Full | as fast as the display (60, or 72 on a 144 Hz display) | 32 | as fast as the display |
+| Still | one finished picture per reading | the same | as fast as the display |
+
+"In the background" applies only when something is allowed to move there: "Fans and wires move" set to
+Always, or animations set to Always. With the defaults an unfocused Cockpit is one finished picture per
+reading. A reading settling (bars, tiles, colours on their way) takes the same pace for under half a
+second. Pulling the machine apart and a change of view count as turning it: they are smooth at every pace,
+for as long as they last. So is the opening, which Still leaves out.
+
+At a calm pace a frame is four to nine times as long, and a busy fan would pass the place of the next blade
+between two pictures and seem to stand still or run backwards. So a fan's step, and the step of the marks on
+a wire, is held under half the way to the next one (`FramePacing.Step`): at Calm a fan at full load turns
+slower than it does at Full, and none ever turns the wrong way.
+
+The low paces run on a timer, so the app is woken only for the pictures it makes; Windows' timer ticks every
+15.6 ms, which is why they are 16, 8 and 32 and not 20, 10 and 30. The measured cost of each is in
+[overhead.md](overhead.md#the-cockpit-by-pace).
+
+**Not judged by eye.** The paces were chosen from measurements and checked for frames per second, not
+watched by a person: whether 16 pictures a second is calm or merely choppy is for whoever looks at it to say.
 
 **Motion style** is also in settings. Six drafts were built and compared; two remain, and two were added
 with the 3D views:

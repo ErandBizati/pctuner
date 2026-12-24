@@ -1,10 +1,93 @@
 # Overhead
 
-What PcTuner itself costs, measured. The dashboard's footer shows the collector's cost live.
+What PcTuner itself costs, measured. The dashboard's footer shows it live: the collector's processor share,
+memory and time per sample, and the window's own share of the processor and the graphics card (read by the
+collector with the same Windows counters it uses for every other process; left out in the demo).
 
 [Back to the documentation index](README.md) · [Project README](../README.md)
 
+## The Cockpit by pace
+
+Measured 24 December 2026 on the development PC: Ryzen 7 3700X (16 threads), RTX 2070 SUPER, four 1920 x 1080
+monitors at 144, 75, 60 and 60 Hz, Windows 11. GPU is the sum of the process's 3D engines in Windows'
+`GPU Engine` counters, read once a second for 12 to 20 seconds per row, which is the figure Task Manager shows.
+CPU is the process's share of all 16 threads. Demo data unless a row says live. One run per row, on a desktop
+in use (the owner's own PcTuner, an animated wallpaper and other apps were running throughout), so small
+differences mean little.
+
+**What was wrong.** The report was Task Manager showing PcTuner at 20% GPU on an idle desktop. That window
+was maximized on the 75 Hz monitor, with "Fans and wires move" set to Always, and another window had the
+focus. Three things multiplied:
+
+1. Every picture of the exploded drawing costs the same, whatever changed in it: 0.12 to 0.2% of the 3D
+   engine and about 0.03% of the processor. It did not get cheaper with a smaller window (1180 x 700: 7.6%,
+   1600 x 900: 8.7%, 1920 x 1040: 9.4%, all at about 64 pictures a second), without the grid (8.6%), without
+   the text (7.9%), without the programs (8.3%), without anti-aliasing (7.8%) or without the viewport's clip
+   (8.4%). It is the 3D pass itself, 239 models, drawn afresh.
+2. It was drawn 64 to 72 times a second whenever it moved, in the background as well, and exactly as often
+   when another window covered it completely (8.5% covered, 8.5% visible).
+3. WPF draws a window once for every monitor its rectangle touches, and a maximized window is larger than its
+   monitor by its resize border, 8 pixels on every side. On a desk with several monitors that touches the
+   neighbours: the same 1600 x 900 window cost 8.7% inside one monitor and 17.6% across two; placed as a
+   maximized window is, it cost 19.5% on the 75 Hz monitor (touching two) and 35.9% on the main one
+   (touching all four).
+
+**What changed.** The drawing has a pace (Calm by default: 16 pictures a second, 8 in the background; see
+[motion.md](motion.md#the-cockpits-pace)); nothing is drawn while nobody can see the window; and a maximized
+PcTuner stops one row of pixels short of the taskbar, which keeps it on one monitor (exactly the working
+area does not: Windows adds the border back).
+
+| Cockpit | Before: GPU | CPU | pictures/s | After: GPU | CPU | pictures/s |
+|---|---|---|---|---|---|---|
+| The reported case: maximized on the 75 Hz monitor, fans Always, another window focused | 19.5% | 4.8% | 69 | 1.9% | 1.3% | 8 |
+| The same on live data | not measured | | | 1.6% | 1.2% | 8 |
+| The same at the Full pace | | | | 5.2% | 1.8% | 32 |
+| The same at Still | | | | 0.3% | 1.1% | one per reading |
+| Default settings, focused, maximized on the 144 Hz monitor | 35.8% | 5.9% | 70 | 3.2% | 1.4% | 16 |
+| The same at the Full pace | 35.8% | 5.9% | 70 | 7.4% | 2.9% | 59 |
+| Default settings, focused, 1600 x 900 inside one monitor | 8.7% | 3.7% | 64 | 3.1% | 1.2% | 16 |
+| Default settings, another window focused (one picture per reading) | 0.2% | 0.5% | one per reading | 0.3% | 0.7% | one per reading |
+| Fans Always, 1600 x 900 across two monitors, another window focused | 17.6% | 4.6% | 66 | 2.9% | 1.3% | 8 |
+| Fans Always, completely covered by another window | 8.5% | 2.9% | 64 | 0.0% | 0.04% | 0 |
+| Minimised | 0.0% | 0.05% | 0 | 0.0% | 0.04% | 0 |
+
+The other pages (Details, Explore, Watch, Memory, Storage, Health, History, Record, Setup) with another
+window focused: 0.04 to 0.09% GPU and 0.7 to 1.3% CPU each, no pictures of the drawing. With animations set
+to Always the same pages measured 2.1 to 2.4% GPU and 1.1 to 1.4% CPU
+before the change, and Details 2.3% and 1.1% after: those pages were not touched, and capping their
+animations at 60 or 30 frames a second made no difference (2.2% and 2.0%).
+
+What these numbers do and do not say:
+
+- **The "before" figures for the focused rows were measured with fans Always**, which ran the same loop as a
+  focused window did. A run meant to measure the old default while focused lost the focus as measuring
+  began and is not used.
+- **The floor.** With the defaults and the Cockpit in the focused window the cost is about 3% of the graphics
+  card, at or just over the 3% aimed for; it is under 2% in the background with fans Always, 0.3% in the
+  background with the defaults, and nothing when the window cannot be seen. Going lower while fans still turn
+  means fewer pictures or a cheaper picture. Fewer was not tried below 8. Cheaper would need the drawing
+  split so that what stands still is not drawn again, which WPF's 3D does not offer short of drawing it by
+  other means.
+- **A window that really lies across two monitors still costs twice.** Only the maximized overhang was removed.
+- **The processor budget is still exceeded with the Cockpit open**: 1.2 to 1.4% for the window alone at Calm
+  against a budget of 1% for window and collector together. Showing one reading costs about 0.7% by itself
+  (the pages measured the same with nothing moving). That was so before and was not worked on here.
+- **The desktop compositor's share could not be told apart.** `dwm.exe` read 15 to 20% in every run, with the
+  test window open, covered, minimised or not there at all (19.2%), so nothing is claimed about it.
+- **Percentages are of the card as it was running**, on an idle desktop. They were not converted to time and
+  not repeated under a game.
+- Not checked: a display that is switched off, a locked session, another virtual desktop, battery power and
+  a remote session. The rules for them are tested (`FramePacingTests`); the Windows notices that feed them
+  were not exercised. Covered and minimised were measured, above.
+
+To measure it again: `--cost-log <file>` writes how many pictures were made each second without changing
+anything else about the run, `--at x,y` puts the window on a chosen monitor, and `--look pace=full,spin=always`
+sets the choices for one run (see the top of `MainWindow.Diagnostics.cs`).
+
 ## Overhead budget
+
+The tables from here on were measured before the Cockpit had a pace, when it drew 72 pictures a second on a
+144 Hz display whenever it moved. They are kept as the record of what was measured then.
 
 Target: under 1% of total CPU for collector and dashboard together. Measured over 60 s on a Ryzen 7 3700X
 (16 threads) with a 144 Hz display, while a game held the system at 80-90% CPU and the GPU at about 95%:

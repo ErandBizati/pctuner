@@ -17,8 +17,9 @@ public readonly record struct SceneMoment(
 
 /// <summary>
 /// How many pictures of the exploded drawing are made in a second. A picture costs the same whatever changed
-/// in it (measured: about 0.13% of an RTX 2070 SUPER's 3D engine and 0.05% of a 16-thread processor each, per
-/// monitor the window touches), so the number of pictures is the whole cost, and this is where it is decided:
+/// in it (measured: 0.12 to 0.17% of an RTX 2070 SUPER's 3D engine and about 0.03% of a 16-thread processor
+/// each, per monitor the window touches), so the number of pictures is the whole cost, and this is where it
+/// is decided:
 ///
 /// - not seen: none at all, not even one per reading;
 /// - motion not allowed, or the pace is Still: one finished picture per reading (0 here: no loop);
@@ -26,22 +27,31 @@ public readonly record struct SceneMoment(
 /// - otherwise only while something is to move (fans and wires, the turntable, a reading settling), at the
 ///   pace chosen, and at half that or less when another window has the keyboard.
 ///
-/// Before this the drawing was made 72 times a second on a 144 Hz display whenever it moved, in the
+/// Before this the drawing was made 64 to 72 times a second on a 144 Hz display whenever it moved, in the
 /// background too, and a covered window cost what a visible one did.
+///
+/// The paces below 60 are ones a Windows timer can keep: it ticks every 15.6 ms, so 16, 8 and 32 pictures a
+/// second (every 4th, 8th and 2nd tick) come out as asked, where 20, 10 and 30 came out as 16, 9 and 21.
 /// </summary>
 public static class FramePacing
 {
     /// <summary>"As fast as the display": every frame of a 60 Hz display, every second one of 120 or 144 Hz.</summary>
     public const int Display = 90;
     /// <summary>The Full pace while another window has the keyboard.</summary>
-    public const int FullBackground = 30;
-    /// <summary>The Calm pace, the default: fans and wires visibly turn and flow, at under a third of the cost.</summary>
-    public const int Calm = 20;
+    public const int FullBackground = 32;
+    /// <summary>The Calm pace, the default: fans and wires visibly turn and flow, at well under half the cost.</summary>
+    public const int Calm = 16;
     /// <summary>The Calm pace while another window has the keyboard.</summary>
-    public const int CalmBackground = 10;
+    public const int CalmBackground = 8;
 
     /// <summary>At or under this many pictures a second a timer asks for them; above it the display's own beat does.</summary>
-    public const int TimerUpTo = 30;
+    public const int TimerUpTo = 32;
+
+    /// <summary>
+    /// How long a timer is set for to keep a pace. A little short of the pace's own interval: Windows rounds a
+    /// timer up to its next tick, so one set for exactly four ticks fires on the fifth.
+    /// </summary>
+    public static TimeSpan TimerInterval(int pace) => TimeSpan.FromMilliseconds(Math.Max(1, 1000.0 / pace - 3));
 
     /// <summary>Whether the drawing may move by itself at all right now. When not, each reading is one finished picture.</summary>
     public static bool MayAnimate(in SceneMoment m) =>

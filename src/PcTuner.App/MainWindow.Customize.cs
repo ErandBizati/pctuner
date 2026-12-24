@@ -263,9 +263,9 @@ public partial class MainWindow
         Pick("How smoothly", CockpitSettings.PaceChoices, _look.Pace, id => ChangeLook(l => l with { Pace = id }));
         Note(_look.Pace switch
         {
-            "full" => "Full draws as fast as the display allows, and 30 times a second in the background. It costs about three times what Calm does on the graphics card.",
+            "full" => "Full draws as fast as the display allows, and 32 times a second in the background. On the graphics card it costs two to three times what Calm does.",
             "still" => "Still draws one finished picture for each reading. Turning and zooming stay smooth.",
-            _ => "Calm draws 20 times a second, and 10 in the background: enough for fans to turn and wires to flow at about a third of the cost of Full.",
+            _ => "Calm draws 16 times a second, and 8 in the background: enough for fans to turn and wires to flow at under half the cost of Full.",
         });
         Pick("Graphics card fans", CockpitSettings.CardFanChoices, _look.CardFans, id => ChangeLook(l => l with { CardFans = id }));
         Pick("Fan speed", CockpitSettings.SpeedChoices, _look.FanSpeed, id => ChangeLook(l => l with { FanSpeed = id }));
