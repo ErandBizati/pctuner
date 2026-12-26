@@ -274,12 +274,15 @@ public class HealthTests
     [Fact]
     public async Task A_burst_sees_processes_that_live_for_a_fraction_of_a_second()
     {
-        var burst = Task.Run(() => LoopWatch.Burst(CancellationToken.None, seconds: 4));
-        await Task.Delay(1000);
+        // A thread of its own, and sleeps that hold this one: with the whole suite running on a small build server,
+        // the shared threads are all busy and the watch would start after the processes had come and gone.
+        var burst = Task.Factory.StartNew(() => LoopWatch.Burst(CancellationToken.None, seconds: 4),
+            CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        Thread.Sleep(1000);
         for (int i = 0; i < 4; i++)
         {
             using var p = System.Diagnostics.Process.Start(new ProcessStartInfo("ping.exe", "-n 2 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
-            await Task.Delay(250);
+            Thread.Sleep(250);
             p.Kill();
         }
         var seen = await burst;

@@ -1106,7 +1106,8 @@ public class MetricStoreTests(ITestOutputHelper output)
         using var stop = new CancellationTokenSource();
         Snapshot latest = Desk(0);
 
-        var asking = Task.Run(() =>
+        // A thread of its own: on a busy build server a shared one may not come free until the sampling is over.
+        var asking = Task.Factory.StartNew(() =>
         {
             int asked = 0;
             while (!stop.IsCancellationRequested)
@@ -1120,7 +1121,7 @@ public class MetricStoreTests(ITestOutputHelper output)
                 asked++;
             }
             return asked;
-        });
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
         for (int i = 0; i < 3 * 3600; i++)
         {
