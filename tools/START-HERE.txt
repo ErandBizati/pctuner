@@ -1,0 +1,20 @@
+PcTuner
+=======
+
+Shows what is holding this PC back, and why. It measures and explains; it changes nothing by itself.
+
+To start:   double-click PcTuner.App.exe
+
+If Windows shows "Windows protected your PC", that is because PcTuner is not code-signed. To compare your
+download with the published one first, see the SHA-256 on the release page. To go on: More info, Run anyway.
+
+Keep everything in this folder together. Nothing needs installing, and it needs no administrator rights.
+
+To remove:  close PcTuner and delete this folder. Its saved history and settings are in
+            %LOCALAPPDATA%\PcTuner; delete that folder too if you do not want to keep them.
+
+Needs:      64-bit Windows 10 or 11 (run on Windows 11 only so far). Graphics card load, temperature, power
+            and fan readings need an NVIDIA card.
+
+Source, help and known limits:  https://github.com/ErandBizati/pctuner
+Licence: MIT (LICENSE.txt). Other people's work it contains: the "licences" folder.

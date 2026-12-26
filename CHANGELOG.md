@@ -1,9 +1,12 @@
 # Changelog
 
-What changed, in plain words, newest first. No release has been published yet, so everything so far is
-under "Unreleased". Dates are when the work was done.
+What changed, in plain words, newest first. Dates are when the work was done.
 
-## Unreleased
+## 0.9.0
+
+The first ready-made build: a zip with the program, its licence and the licences of the .NET runtime inside
+it. It is 0.9 and not 1.0 because PcTuner has only run on one PC so far; [docs/status.md](docs/status.md) says how
+far each part has been proven.
 
 ### 24 December 2026: what the window itself costs
 

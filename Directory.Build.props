@@ -1,0 +1,13 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- What Windows shows under Properties, Details. One version for all the programs. -->
+    <Version>0.9.0</Version>
+    <Company>Bizati Digital</Company>
+    <Product>PcTuner</Product>
+    <Copyright>Copyright (c) 2026 Bizati Digital. MIT licence.</Copyright>
+    <!-- Compiled files otherwise carry the full path of the folder they were built in, account name included. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/pctuner/</PathMap>
+  </PropertyGroup>
+
+</Project>

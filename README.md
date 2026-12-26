@@ -117,10 +117,13 @@ The long version, with every "checked" and "not checked", is [docs/status.md](do
 
 ## Download
 
-No release is published yet. When there is one it will be here:
-<https://github.com/ErandBizati/pctuner/releases>
+1. Get `PcTuner-<version>-win-x64.zip` from the [latest release](https://github.com/ErandBizati/pctuner/releases/latest).
+2. Right-click it, *Extract All*.
+3. Open the extracted folder and run `PcTuner.App.exe`. Nothing needs installing, .NET included.
 
-Builds are not code-signed, so Windows SmartScreen will warn the first time one runs.
+Builds are not code-signed, so Windows SmartScreen will warn the first time one runs (*More info*, *Run
+anyway*). Each release lists the zip's SHA-256, so you can check your download with `Get-FileHash`. If you would
+rather not run a stranger's program, build it yourself:
 
 ## Build from source
 

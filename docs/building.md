@@ -38,9 +38,10 @@ To build the standalone program:
 .\publish.ps1
 ```
 
-This writes `publish\PcTuner` with three files: `PcTuner.App.exe` (run this one), `PcTuner.Service.exe` (the
-collector it starts) and `rules.json` (the thresholds). Both programs carry their own copy of .NET, so the
-folder runs on any 64-bit Windows 10 or 11 PC with nothing installed; keep the three files together. It is
+This writes `publish\PcTuner`: `PcTuner.App.exe` (run this one), `PcTuner.Service.exe` (the collector it
+starts), `rules.json` (the thresholds), a start-here note and the licences. `.\publish.ps1 -Zip` also makes the
+release zip and its SHA-256; the version is in `Directory.Build.props`. Both programs carry their own copy of .NET, so the
+folder runs on any 64-bit Windows 10 or 11 PC with nothing installed; keep the files together. It is
 not code-signed, so Windows SmartScreen will warn the first time it runs on another PC. The folder is not
 committed.
 

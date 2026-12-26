@@ -27,8 +27,8 @@ Nothing else is bundled: no NuGet package ships in the program.
 | xunit | 2.9.3 | Apache-2.0 |
 | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 |
 
-The program runs on .NET 10 (MIT). A published build carries a copy of the .NET runtime, whose own notices
-ship inside it.
+The program runs on .NET 10 (MIT). A published build carries a copy of the .NET runtime; its licence
+and notices are in the `licences` folder beside the program.
 
 ## Called on the user's PC, not included
 
